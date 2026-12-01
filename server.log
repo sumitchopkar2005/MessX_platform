@@ -1,0 +1,207 @@
+
+> messx-server@1.0.0 dev
+> nodemon src/index.js
+
+[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node src/index.js`[39m
+[db] connected to mongodb://127.0.0.1:27017/messx
+[jobs] billing scheduler active "0 9 * * *" (Asia/Kolkata)
+[platform-jobs] subscription and campaign scheduler active
+[api] MessX running on http://127.0.0.1:5500
+[0mGET /api/health [32m200[0m 1.747 ms - 67[0m
+[0mGET /api/auth/me [36m304[0m 24.955 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 9.551 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 12.693 ms - -[0m
+[0mGET /api/admin/owners?page=1&limit=15&status=all&search= [36m304[0m 36.534 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 34.767 ms - -[0m
+[0mGET /api/admin/owners?page=1&limit=15&status=all&search= [32m200[0m 30.912 ms - 4043[0m
+[0mGET /api/admin/owners [32m200[0m 17.868 ms - 4043[0m
+[0mGET /api/admin/owners?limit=20&t=1796061442579 [32m200[0m 11.819 ms - 4043[0m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node src/index.js`[39m
+[db] connected to mongodb://127.0.0.1:27017/messx
+[jobs] billing scheduler active "0 9 * * *" (Asia/Kolkata)
+[platform-jobs] subscription and campaign scheduler active
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use 127.0.0.1:5500
+    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+    at listenInCluster (node:net:1997:12)
+    at node:net:2206:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1976:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '127.0.0.1',
+  port: 5500
+}
+
+Node.js v22.19.0
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node src/index.js`[39m
+[db] connected to mongodb://127.0.0.1:27017/messx
+[jobs] billing scheduler active "0 9 * * *" (Asia/Kolkata)
+[platform-jobs] subscription and campaign scheduler active
+[api] MessX running on http://127.0.0.1:5500
+[0mGET /api/health [32m200[0m 2.567 ms - 67[0m
+[owners-debug] 4 3 3
+[0mGET /api/admin/owners?limit=20&t=1796061512394 [32m200[0m 38.236 ms - 4043[0m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node src/index.js`[39m
+[db] connected to mongodb://127.0.0.1:27017/messx
+[jobs] billing scheduler active "0 9 * * *" (Asia/Kolkata)
+[platform-jobs] subscription and campaign scheduler active
+[api] MessX running on http://127.0.0.1:5500
+[0mGET /api/admin/owners?limit=20&t=1796061536845 [32m200[0m 34.055 ms - 4605[0m
+[0mGET /api/auth/me [36m304[0m 13.251 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 11.022 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 11.128 ms - -[0m
+[0mGET /api/admin/owners?page=1&limit=15&status=all&search= [32m200[0m 32.883 ms - 4605[0m
+[0mGET /api/notifications/unread-count [36m304[0m 7.935 ms - -[0m
+[0mGET /api/admin/owners?page=1&limit=15&status=all&search= [36m304[0m 19.155 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 13.152 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 14.584 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 16.859 ms - -[0m
+[0mGET /api/admin/members?page=1&limit=15&status=all&search=&dues=all&mess= [32m200[0m 36.339 ms - 9601[0m
+[0mGET /api/notifications/unread-count [36m304[0m 11.131 ms - -[0m
+[0mGET /api/admin/members?page=1&limit=15&status=all&search=&dues=all&mess= [36m304[0m 21.434 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 14.366 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 11.477 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 12.067 ms - -[0m
+[0mGET /api/admin/platform-plans [32m200[0m 20.216 ms - 2031[0m
+[0mGET /api/notifications/unread-count [36m304[0m 11.486 ms - -[0m
+[0mGET /api/admin/platform-plans [36m304[0m 13.862 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 8.220 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 12.062 ms - -[0m
+[0mGET /api/admin/subscriptions?page=1&limit=15&status=all&search=&expiring= [32m200[0m 38.641 ms - 2495[0m
+[0mGET /api/notifications/unread-count [36m304[0m 23.765 ms - -[0m
+[0mGET /api/admin/platform-plans [36m304[0m 41.277 ms - -[0m
+[0mGET /api/admin/owners?limit=100&status=all [32m200[0m 68.057 ms - 4606[0m
+[0mGET /api/admin/subscriptions?page=1&limit=15&status=all&search=&expiring= [32m200[0m 44.433 ms - 2495[0m
+[0mGET /api/notifications/unread-count [36m304[0m 33.530 ms - -[0m
+[0mGET /api/admin/platform-plans [36m304[0m 30.481 ms - -[0m
+[0mGET /api/admin/owners?limit=100&status=all [36m304[0m 21.641 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 6.645 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 9.448 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 6.516 ms - -[0m
+[0mGET /api/admin/revenue [32m200[0m 19.290 ms - 2488[0m
+[0mGET /api/notifications/unread-count [36m304[0m 7.810 ms - -[0m
+[0mGET /api/admin/revenue [32m200[0m 12.599 ms - 2488[0m
+[0mGET /api/auth/me [36m304[0m 20.974 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 10.114 ms - -[0m
+[0mGET /api/admin/platform-payments?page=1&limit=15&status=all&search= [32m200[0m 39.937 ms - 7980[0m
+[0mGET /api/notifications/unread-count [36m304[0m 39.230 ms - -[0m
+[0mGET /api/admin/subscriptions?limit=100&status=all [32m200[0m 50.323 ms - 2496[0m
+[0mGET /api/admin/platform-payments?page=1&limit=15&status=all&search= [32m200[0m 53.033 ms - 7980[0m
+[0mGET /api/notifications/unread-count [36m304[0m 38.988 ms - -[0m
+[0mGET /api/admin/subscriptions?limit=100&status=all [36m304[0m 52.539 ms - -[0m
+[0mGET /api/admin/owners?limit=100&status=all [36m304[0m 126.076 ms - -[0m
+[0mGET /api/admin/owners?limit=100&status=all [36m304[0m 19.798 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 8.332 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 7.146 ms - -[0m
+[0mGET /api/admin/communications/targets/messes [32m200[0m 17.135 ms - 344[0m
+[0mGET /api/admin/settings [32m200[0m 17.016 ms - 1164[0m
+[0mGET /api/notifications/unread-count [36m304[0m 15.943 ms - -[0m
+[0mGET /api/admin/communications?page=1&limit=15&status=all&search= [32m200[0m 32.835 ms - 1865[0m
+[0mGET /api/admin/settings [36m304[0m 13.240 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 14.695 ms - -[0m
+[0mGET /api/admin/communications/targets/messes [36m304[0m 20.460 ms - -[0m
+[0mGET /api/admin/communications?page=1&limit=15&status=all&search= [36m304[0m 15.803 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 9.918 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 9.998 ms - -[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [32m200[0m 20.735 ms - 3559[0m
+[0mGET /api/admin/support/agents [32m200[0m 13.560 ms - 114[0m
+[0mGET /api/notifications/unread-count [36m304[0m 12.403 ms - -[0m
+[0mGET /api/admin/support/agents [36m304[0m 20.346 ms - -[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [36m304[0m 27.794 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 19.356 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 9.177 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 7.587 ms - -[0m
+[0mGET /api/admin/audit-logs?page=1&limit=20&search=&action=all&from=&to= [32m200[0m 12.128 ms - 3125[0m
+[0mGET /api/admin/login-history?page=1&limit=20&search=&result=all&role=all [32m200[0m 19.809 ms - 4542[0m
+[0mGET /api/admin/security [32m200[0m 25.076 ms - 4235[0m
+[0mGET /api/notifications/unread-count [36m304[0m 21.971 ms - -[0m
+[0mGET /api/admin/audit-logs?page=1&limit=20&search=&action=all&from=&to= [32m200[0m 14.294 ms - 3125[0m
+[0mGET /api/admin/login-history?page=1&limit=20&search=&result=all&role=all [36m304[0m 19.133 ms - -[0m
+[0mGET /api/admin/security [36m304[0m 17.572 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 16.275 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 7.073 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 9.072 ms - -[0m
+[0mGET /api/admin/settings [36m304[0m 8.874 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 7.858 ms - -[0m
+[0mGET /api/admin/settings [36m304[0m 11.514 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 12.156 ms - -[0m
+[0mPUT /api/admin/settings [32m200[0m 16.184 ms - 1200[0m
+[0mGET /api/admin/settings [32m200[0m 3.826 ms - 1164[0m
+[0mGET /api/auth/me [36m304[0m 7.785 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 8.351 ms - -[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [32m200[0m 19.700 ms - 3559[0m
+[0mGET /api/admin/support/agents [36m304[0m 16.583 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 11.242 ms - -[0m
+[0mGET /api/admin/support/agents [36m304[0m 16.810 ms - -[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [32m200[0m 23.497 ms - 3559[0m
+[0mGET /api/notifications/unread-count [36m304[0m 15.432 ms - -[0m
+[0mGET /api/admin/support/6b0db29953184abd901c6ae8 [32m200[0m 8.882 ms - 1160[0m
+[0mGET /api/admin/support/6b0db29953184abd901c6ae8 [36m304[0m 7.822 ms - -[0m
+[0mGET /api/meals/today?date=2026-11-30 [33m401[0m 0.539 ms - 40[0m
+[0mGET /api/meals/stats?month=2026-11 [33m401[0m 0.383 ms - 40[0m
+[0mGET /api/admin/support/agents [36m304[0m 11.257 ms - -[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [36m304[0m 18.095 ms - -[0m
+[0mGET /api/admin/support/6b0db29953184abd901c6ae8 [36m304[0m 21.535 ms - -[0m
+[0mGET /api/admin/support/agents [36m304[0m 10.032 ms - -[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [32m200[0m 16.090 ms - 3559[0m
+[0mGET /api/admin/support/6b0db29953184abd901c6ae8 [36m304[0m 20.034 ms - -[0m
+[email:simulated] to=owner@messx.app subject="Re: Need GST details on platform invoices"
+[0mPOST /api/admin/support/6b0db29953184abd901c6ae8/messages [32m200[0m 36.145 ms - 1312[0m
+[0mGET /api/admin/support/6b0db29953184abd901c6ae8 [32m200[0m 7.706 ms - 1608[0m
+[0mGET /api/admin/support?page=1&limit=15&status=all&priority=all&assignedTo=all&search= [32m200[0m 10.928 ms - 3979[0m
+[0mPOST /api/auth/login [32m200[0m 130.486 ms - 1314[0m
+[0mGET /api/notifications/unread-count [32m200[0m 41.011 ms - 11[0m
+[0mGET /api/mess/dashboard [32m200[0m 58.892 ms - 5798[0m
+[0mGET /api/mess/dashboard [36m304[0m 42.789 ms - -[0m
+[0mGET /api/auth/me [32m200[0m 13.449 ms - 1078[0m
+[0mGET /api/auth/me [36m304[0m 16.317 ms - -[0m
+[0mGET /api/support [32m200[0m 8.650 ms - 1204[0m
+[0mGET /api/notifications/unread-count [36m304[0m 12.054 ms - -[0m
+[0mGET /api/support [36m304[0m 14.885 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 11.490 ms - -[0m
+[email:simulated] to=superadmin@messx.app subject="[Support] Invoice PDF download fails on mobile"
+[0mPOST /api/support [32m201[0m 16.714 ms - 891[0m
+[0mGET /api/support [32m200[0m 10.508 ms - 2039[0m
+[0mGET /api/support/6b0dbb0f59a7dfc960f47a93 [32m200[0m 5.893 ms - 845[0m
+[0mGET /api/support/6b0dbb0f59a7dfc960f47a93 [36m304[0m 6.061 ms - -[0m
+[email:simulated] to=superadmin@messx.app subject="Re: Invoice PDF download fails on mobile"
+[0mPOST /api/support/6b0dbb0f59a7dfc960f47a93/messages [32m200[0m 17.577 ms - 1127[0m
+[0mGET /api/support/6b0dbb0f59a7dfc960f47a93 [32m200[0m 4.980 ms - 1087[0m
+[0mGET /api/support [32m200[0m 6.515 ms - 2281[0m
+[0mPATCH /api/support/6b0dbb0f59a7dfc960f47a93/close [32m200[0m 7.072 ms - 1130[0m
+[0mGET /api/support/6b0dbb0f59a7dfc960f47a93 [32m200[0m 4.020 ms - 1104[0m
+[0mGET /api/support [32m200[0m 6.315 ms - 2298[0m
+[email:simulated] to=greenleaf@messx.app subject="Your MessX subscription renews soon"
+[platform-jobs] expired=0 reminders=1 campaigns=0 errors=0
+[0mPOST /api/auth/login [32m200[0m 119.665 ms - 709[0m
+[0mGET /api/notifications/unread-count [32m200[0m 29.453 ms - 11[0m
+[0mGET /api/admin/overview [32m200[0m 44.520 ms - 13029[0m
+[0mGET /api/admin/overview [32m200[0m 61.067 ms - 13029[0m
+[0mGET /api/auth/me [32m200[0m 6.947 ms - 512[0m
+[0mGET /api/auth/me [36m304[0m 6.159 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 6.612 ms - -[0m
+[0mGET /api/admin/owners?page=1&limit=15&status=all&search= [32m200[0m 17.959 ms - 4605[0m
+[0mGET /api/notifications/unread-count [36m304[0m 4.370 ms - -[0m
+[0mGET /api/admin/owners?page=1&limit=15&status=all&search= [32m200[0m 13.225 ms - 4605[0m
+[0mGET /api/auth/me [36m304[0m 9.066 ms - -[0m
+[0mGET /api/auth/me [36m304[0m 7.388 ms - -[0m
+[0mGET /api/notifications/unread-count [36m304[0m 21.015 ms - -[0m
+[0mGET /api/admin/overview [32m200[0m 42.136 ms - 13029[0m
+[0mGET /api/notifications/unread-count [36m304[0m 13.854 ms - -[0m
+[0mGET /api/admin/overview [32m200[0m 37.608 ms - 13029[0m
+[0mGET /api/health [32m200[0m 0.250 ms - 67[0m
