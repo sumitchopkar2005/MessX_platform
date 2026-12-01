@@ -48,7 +48,12 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads'), { maxAge:
 const authLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 100, standardHeaders: true, legacyHeaders: false });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'MessX API', time: new Date().toISOString() }));
-
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'MessX API is running'
+  });
+});
 app.use('/api/auth', authLimiter, require('./routes/auth.routes'));
 app.use('/api/mess', require('./routes/mess.routes'));
 app.use('/api/plans', require('./routes/plans.routes'));
@@ -109,11 +114,11 @@ async function start() {
     startPlatformScheduler();
     const configured = Number(process.env.MESSX_PORT || process.env.PORT);
     const port = Number.isFinite(configured) && configured > 0 ? configured : 5500;
-    server.listen(port, '127.0.0.1', () => {
-      console.log(`[api] MessX running on http://127.0.0.1:${port}`);
+    server.listen(port, '0.0.0.0', () => {
+      console.log(`[api] MessX running on port ${port}`);
     });
   } catch (err) {
-    console.error('[api] failed to start:', err.message);
+    console.error(`[api] failed to start: ${err.message}`);
     process.exit(1);
   }
 }
