@@ -4,7 +4,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiTarget = env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5500';
+  const apiTarget =
+    process.env.VITE_API_PROXY_TARGET ||
+    process.env.VITE_API_URL ||
+    env.VITE_API_PROXY_TARGET ||
+    env.VITE_API_URL ||
+    'http://127.0.0.1:5500';
   const proxy = {
     '/api': apiTarget,
     '/uploads': apiTarget,

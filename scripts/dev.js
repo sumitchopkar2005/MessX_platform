@@ -178,6 +178,7 @@ async function start() {
         cwd: clientDir,
         env: {
           ...process.env,
+          VITE_API_URL: apiUrl,
           VITE_API_PROXY_TARGET: apiUrl,
         },
         stdio: 'inherit',
