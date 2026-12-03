@@ -41,6 +41,7 @@ app.use(
     credentials: true,
   })
 );
+app.use('/api/webhooks/whatsapp', require('./routes/webhooks/whatsapp.routes'));
 app.use(express.json({ limit: '2mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads'), { maxAge: '7d' }));
