@@ -15,14 +15,14 @@
 - Playwright: **4 passed, 0 failed, 0 skipped**, including Super Admin, Mess Owner, Member workflows and screenshot capture.
 - Frontend production build: passed after an elevated authorized local run; Vite transformed 2,158 modules and emitted the lazy route chunks.
 - Backend and frontend lint/format, dependency audit, Docker runtime, and link checks are recorded in [TESTING_REPORT.md](TESTING_REPORT.md).
+- GitHub Actions [run #4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed both backend and frontend jobs on the current application commit.
 
 ## Remaining limitations
 
 1. Complete route-by-route cross-tenant mutation coverage, including every Super Admin and provider callback edge case, is not proven by the current matrix.
 2. OpenAPI has route-family coverage, but some Super Admin and provider request bodies still use generic schemas.
-3. No remote GitHub Actions run or production deployment was performed from this workspace.
-4. SMTP, WhatsApp, Firebase FCM, and Cloudinary live delivery require provider credentials and were not tested.
-5. The previously exposed local database credential still requires manual rotation by the account owner; this work cannot be confirmed from the repository.
+3. SMTP, WhatsApp, Firebase FCM, and Cloudinary live delivery require provider credentials and were not tested.
+4. The previously exposed local database credential still requires manual rotation by the account owner; this work cannot be confirmed from the repository.
 
 ## Assessment
 

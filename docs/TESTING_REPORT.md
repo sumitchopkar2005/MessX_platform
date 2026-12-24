@@ -30,7 +30,7 @@ Earlier reports recorded 94 backend and 3 Playwright passes. Those counts are hi
 
 During development, the first new body-validation regression run reported 103 passed / 4 failed due to response-message assertions; the next rollback-test run reported 106 passed / 1 failed due to fixture setup. The assertions and fixture were corrected. The final backend rerun had 108 passed / 0 failed / 0 skipped. A sandboxed npm audit attempt could not reach the registry; the elevated audits completed and each reported zero vulnerabilities.
 
-The latest existing remote run, [GitHub Actions run 3](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51651094657), completed on 2026-12-24 with the frontend job passing and backend job failing at `npm run format:check` (six formatting files). Those files have since been formatted and the full backend formatting check passes locally. The current working-tree changes have not been pushed, so GitHub has not run CI against this final state. External provider delivery and hosted production deployment are also not verified.
+Historical context: [GitHub Actions run 3](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51651094657) passed the frontend job and failed backend `npm run format:check` on six files. Those formatting issues were fixed. The subsequent [GitHub Actions run 4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) completed successfully on commit `317a91ea09670182d5208eee06a0dd9fce0cb78a`: both backend and frontend jobs passed, including 108 backend tests, 4 Playwright tests, build, lint, formatting, and dependency audits. External provider delivery and hosted production deployment are not verified.
 
 ## Commands
 

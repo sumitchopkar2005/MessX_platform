@@ -2,7 +2,7 @@
 
 ## Readiness summary
 
-The current repository is ready for a local technical assessment review. Core backend and three-panel browser workflows have fresh passing evidence, actual application screenshots were captured from isolated Playwright fixtures, and documentation describes the remaining limits. It is not production-deployed, and the current working tree has not been verified on GitHub Actions.
+The current repository is ready for technical assessment review. Core backend and three-panel browser workflows have passing local and GitHub Actions evidence, actual application screenshots were captured from isolated Playwright fixtures, and documentation describes the remaining limits. It is not production-deployed.
 
 ## Completed requirements
 
@@ -19,6 +19,7 @@ The current repository is ready for a local technical assessment review. Core ba
 - Backend: **108 passed, 0 failed, 0 skipped**.
 - Playwright: **4 passed, 0 failed, 0 skipped** (three role workflows and one screenshot capture workflow).
 - Node.js 24.12.0 was verified for backend tests, frontend production build, and Playwright; client package requirement is `>=24.12.0`.
+- GitHub Actions [run #4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed both backend and frontend jobs on commit `317a91ea09670182d5208eee06a0dd9fce0cb78a`.
 - Frontend production build: passed in authorized local execution. Entry chunk 379.87 kB / 120.23 kB gzip; recorded pre-route-splitting entry 1,187.18 kB / 309 kB gzip.
 - Backend formatting: the six CI formatting failures were fixed; backend format check passed.
 - Full lint, formatting, audit, Docker and docs-link results are in [TESTING_REPORT.md](TESTING_REPORT.md). Earlier 94/3 results are explicitly historical and superseded.
@@ -64,9 +65,8 @@ This is a **provisional self-assessment (86/100)** using the provided category w
 ## Remaining submission blockers
 
 1. Manual rotation of the earlier exposed local database credential.
-2. The latest existing [remote CI run](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51651094657) had frontend success and backend failure on six formatting issues. Those are now fixed and pass locally, but the current working tree has not been pushed for a new remote run.
-3. No production deployment or live provider test was requested/configured.
-4. Exhaustive route-by-route tenant authorization and remaining OpenAPI field schemas remain follow-up work.
+2. No production deployment or live provider test was requested/configured.
+3. Exhaustive route-by-route tenant authorization and remaining OpenAPI field schemas remain follow-up work.
 
 ## Submission checklist
 
@@ -76,5 +76,5 @@ This is a **provisional self-assessment (86/100)** using the provided category w
 - [x] Fix known backend formatting failures and document verification.
 - [x] Keep demo seed restricted to isolated local data.
 - [ ] Account owner rotates the previously exposed DB credential.
-- [ ] Run GitHub Actions against the current working tree after these changes are pushed.
+- [x] Verify successful GitHub Actions run #4 on the current application commit.
 - [ ] Candidate reviews and explains transaction, tenant isolation, and test decisions in their own words.

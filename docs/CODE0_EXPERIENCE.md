@@ -46,7 +46,7 @@ This record describes five CodeZero activities shown in the saved session screen
 - **Suggestions received:** Re-run from an authorized local environment; do not treat blocked E2E as a pass.
 - **Changes implemented:** No source fix was made in this activity. Later, an authorized elevated local build and E2E run succeeded, showing the earlier denial was environmental. Codex subsequently added validation and leave regression tests plus the screenshot capture workflow.
 - **Independent verification:** Latest backend suite: 108 passed, 0 failed, 0 skipped. Latest Playwright suite: 4 passed, 0 failed, 0 skipped. Vite production build completed successfully.
-- **Final outcome:** The former access denial is cleared for this local environment; CI must still run remotely.
+- **Final outcome:** The former access denial was cleared for authorized local execution. GitHub Actions run #4 later passed both CI jobs.
 - **Limitations:** The CodeZero screenshots themselves only evidence the earlier blocked run; later results are local command output, not CodeZero activity.
 - **Evidence:** [test and access-denial report](screenshots/codezero/activity-04-01.png).
 
@@ -57,9 +57,9 @@ This record describes five CodeZero activities shown in the saved session screen
 - **Actual findings:** Invitation inspection/revocation paths and notification filtering names needed alignment; architecture and CI permissions needed clarification.
 - **Suggestions received:** Document the actual invitation and notification contracts, retain explicit read-only CI token permissions, and record test limits precisely.
 - **Changes implemented:** The visible CodeZero changes corrected invitation/notification OpenAPI details, updated architecture/testing/limitations documentation, and added `contents: read` workflow permissions. These repository changes are preserved.
-- **Independent verification:** OpenAPI/docs formatting, backend lint/tests, and local frontend build/E2E were run. The latest existing remote run had frontend success and backend format-check failure; six files are now fixed locally, but current working-tree changes have not been pushed for a new run.
+- **Independent verification:** OpenAPI/docs formatting, backend lint/tests, and local frontend build/E2E were run. GitHub Actions run [#4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) later passed both backend and frontend jobs.
 - **Final outcome:** The documented endpoints and workflow permissions better match the implementation; OpenAPI is still not exhaustive for every API schema.
-- **Limitations:** The saved CodeZero screenshots predate the latest local fixes. No GitHub Actions result covers the current working tree.
+- **Limitations:** The saved CodeZero screenshots predate the final fixes; run #4 is separate CI evidence and does not change what CodeZero itself implemented.
 - **Evidence:** [review activity](screenshots/codezero/activity-05-01.png), [applied docs/CI work](screenshots/codezero/activity-05-02.png).
 
 ## Overall assessment
