@@ -1,6 +1,6 @@
 # API documentation
 
-The machine-readable contract is [openapi.yaml](openapi.yaml) (OpenAPI 3.1). It documents field-level requests and role/scope behavior for the primary authentication, tenant, payment, billing, attendance, leave, menu, complaint, and Super Admin list operations.
+The machine-readable contract is [openapi.yaml](openapi.yaml) (OpenAPI 3.1). It documents the implemented route families, role/scope behavior, and field-level contracts for core auth, member, invite, billing, payment, attendance, leave, menu, complaint, expense, notification, support, webhook, upload, and Super Admin operations.
 
 All protected requests send `Authorization: Bearer <JWT>`. Member payment submission additionally requires `Idempotency-Key` (1–128 characters). MongoDB transaction support is required for payment review. Errors use JSON with a `message` string.
 
@@ -24,4 +24,4 @@ Same member, idempotency key, and payload returns the persisted payment; a diffe
 
 ## Contract and test scope
 
-OpenAPI covers the primary fields and route behavior but is not yet exhaustive for all Admin CRUD/communications/security endpoints, all billing mutation endpoints, upload metadata, and provider webhook signatures. Verify the authoritative implementation in the route module before building a client for an endpoint that is not represented in the contract. Executed tenant assertions and known coverage gaps are in [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md); workflow evidence is in [TESTING_REPORT.md](TESTING_REPORT.md).
+All route families are represented. Some Super Admin mutation bodies and select provider/integration details remain generic or incomplete: inspect the linked server route modules for exact request fields when an operation is marked with `additionalProperties: true`. The OpenAPI file is parsed and formatted in local checks but is not currently validated by a dedicated OpenAPI schema linter. Executed tenant assertions and known coverage gaps are in [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md); workflow evidence is in [TESTING_REPORT.md](TESTING_REPORT.md).

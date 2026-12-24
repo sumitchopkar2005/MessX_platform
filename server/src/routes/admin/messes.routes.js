@@ -336,7 +336,7 @@ async function applyStatus(req, res, next, forcedStatus = null) {
       url: '/owner/settings',
       channels: ['inapp', 'email'],
       emailSubject: copy.title,
-    }).catch((err) => console.warn('[admin] mess status notification failed:', err.message));
+    }).catch((err) => console.warn('[admin] mess status notification failed', { name: err.name || 'Error' }));
   }
 
   return res.json({ mess, message: `Mess ${status === 'deleted' ? 'deleted' : `marked ${status}`}` });

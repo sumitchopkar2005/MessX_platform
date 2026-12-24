@@ -194,39 +194,41 @@ export default function Login() {
         </Link>
       </p>
 
-      <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Demo workspace</p>
-        <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => quickFill('owner@messx.app', 'password123')}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-brand-300"
-          >
-            <span className="block text-xs font-bold text-ink">Owner</span>
-            <span className="block truncate text-[11px] text-slate-400">owner@messx.app</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => quickFill('aditya@messx.app', 'member123')}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-brand-300"
-          >
-            <span className="block text-xs font-bold text-ink">Member</span>
-            <span className="block truncate text-[11px] text-slate-400">aditya@messx.app</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => quickFill('superadmin@messx.app', 'superadmin123')}
-            className="rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-left transition hover:border-brand-400 sm:col-span-2"
-          >
-            <span className="flex items-center gap-1.5 text-xs font-bold text-brand-700">
-              <ShieldCheck className="h-3.5 w-3.5" /> SuperAdmin
-            </span>
-            <span className="block truncate text-[11px] text-brand-600/70">
-              superadmin@messx.app · full platform control
-            </span>
-          </button>
+      {import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' && (
+        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Demo workspace</p>
+          <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => quickFill('owner@messx.app', 'password123')}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-brand-300"
+            >
+              <span className="block text-xs font-bold text-ink">Owner</span>
+              <span className="block truncate text-[11px] text-slate-400">owner@messx.app</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => quickFill('aditya@messx.app', 'member123')}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-brand-300"
+            >
+              <span className="block text-xs font-bold text-ink">Member</span>
+              <span className="block truncate text-[11px] text-slate-400">aditya@messx.app</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => quickFill('superadmin@messx.app', 'superadmin123')}
+              className="rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-left transition hover:border-brand-400 sm:col-span-2"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-bold text-brand-700">
+                <ShieldCheck className="h-3.5 w-3.5" /> SuperAdmin
+              </span>
+              <span className="block truncate text-[11px] text-brand-600/70">
+                superadmin@messx.app · full platform control
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </AuthShell>
   );
 }

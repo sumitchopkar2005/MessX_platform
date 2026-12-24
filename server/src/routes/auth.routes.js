@@ -58,7 +58,7 @@ router.post(
     });
 
     await startTrialForOwner(owner, mess._id).catch((err) => {
-      console.warn('[auth] could not create platform trial:', err.message);
+      console.warn('[auth] could not create platform trial', { name: err.name || 'Error' });
     });
 
     await notify({

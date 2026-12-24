@@ -14,7 +14,7 @@ async function recordLogin(req, { user = null, email, success, reason = '' }) {
       userAgent: String(req.headers?.['user-agent'] || '').slice(0, 300),
     });
   } catch (err) {
-    console.warn('[security] could not record login event:', err.message);
+    console.warn('[security] could not record login event', { name: err.name || 'Error' });
   }
 }
 

@@ -140,7 +140,7 @@ router.post(
       else if (result.deferred)
         appliedInfo = ` A billing adjustment of ${leave.adjustmentAmount} will be applied on this month's invoice.`;
     } catch (err) {
-      console.error('[leave] adjustment failed:', err.message);
+      console.error('[leave] adjustment failed', { name: err.name || 'Error' });
     }
 
     await notify({

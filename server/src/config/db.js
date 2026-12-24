@@ -5,7 +5,7 @@ async function connectDB() {
   const dbName = process.env.MONGODB_DB_NAME || 'messx';
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 8000 });
-  console.log(`[db] connected to ${uri.replace(/\/\/.*@/, '//***@')}`);
+  console.log(`[db] connected to database ${dbName}`);
   return mongoose.connection;
 }
 

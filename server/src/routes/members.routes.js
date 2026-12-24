@@ -77,7 +77,7 @@ router.post(
       try {
         await ensureInvoice(member, monthKey(currentCycleStart(member.cycleStart)), { generatedBy: 'auto' });
       } catch (err) {
-        console.error('[members] invoice failed:', err.message);
+        console.error('[members] invoice failed', { name: err.name || 'Error' });
       }
     }
 

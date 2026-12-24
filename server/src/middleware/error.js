@@ -30,7 +30,12 @@ function errorHandler(err, req, res, next) {
     message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (max 5 MB)' : err.message;
   }
   if (status >= 500) {
-    console.error('[error]', err);
+    console.error('[error]', {
+      name: String(err.name || 'Error').slice(0, 80),
+      code: typeof err.code === 'string' || typeof err.code === 'number' ? err.code : undefined,
+      method: req.method,
+      path: req.path,
+    });
     message = 'Internal server error';
   }
 

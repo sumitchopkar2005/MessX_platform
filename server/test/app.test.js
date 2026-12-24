@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const mongoose = require('mongoose');
 const { app } = require('../src/app');
+const { errorHandler } = require('../src/middleware/error');
 
 let server;
 let baseUrl;
@@ -67,4 +68,36 @@ test('untrusted browser origins receive no CORS grant', async () => {
   const response = await fetch(`${baseUrl}/api/health`, { headers: { Origin: 'https://attacker.example' } });
   assert.equal(response.status, 403);
   assert.equal(response.headers.get('access-control-allow-origin'), null);
+});
+
+test('central error logs and responses omit database URIs and credential text', () => {
+  const originalError = console.error;
+  let logged;
+  let statusCode;
+  let responseBody;
+  console.error = (...args) => {
+    logged = JSON.stringify(args);
+  };
+  try {
+    errorHandler(
+      new Error('mongodb://user:password@host/db?token=secret JWT_SECRET=private'),
+      { method: 'GET', path: '/api/private' },
+      {
+        status(code) {
+          statusCode = code;
+          return this;
+        },
+        json(body) {
+          responseBody = body;
+          return this;
+        },
+      },
+      () => {}
+    );
+  } finally {
+    console.error = originalError;
+  }
+  assert.equal(statusCode, 500);
+  assert.equal(responseBody.message, 'Internal server error');
+  assert.doesNotMatch(logged, /password|token=secret|JWT_SECRET=private/);
 });

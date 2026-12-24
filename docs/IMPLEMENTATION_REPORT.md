@@ -14,22 +14,23 @@
 ## Executed evidence
 
 - Backend clean install on Node 24.12.0: passed.
-- Backend tests: **89 passed, 0 failed, 0 skipped** (includes disposable MongoMemoryReplSet integration tests).
+- Backend tests: **94 passed, 0 failed, 0 skipped** (includes disposable MongoMemoryReplSet integration tests, same-invoice payment and invoice-generation concurrency, invoice adjustment/waiver, leave-credit idempotency, and redacted-error regression coverage).
 - Backend lint, formatting check, and dependency audit: passed; zero advisories.
 - Frontend clean install on Node 24.12.0: passed.
 - Frontend lint, formatting check, production build, and dependency audit: passed; zero advisories.
 - Playwright: **3 passed, 0 failed, 0 skipped** on Node 24.12.0.
 - Backend and frontend Docker images built. MongoDB, API, and client services started; Mongo and API health checks passed, and the client-proxied API readiness endpoint returned database ready.
 - Compose configuration and OpenAPI YAML parsing: passed.
-- GitHub Actions was not remotely run because this workspace has no GitHub CLI authentication.
+- GitHub Actions was not remotely run because GitHub CLI (`gh`) is not installed in this workspace.
+- Frontend CI now installs `server` dependencies inside the frontend E2E job before Playwright starts its API fixture; the previous `Cannot find module 'mongoose'` failure is covered by the updated workflow.
 
 See [TESTING_REPORT.md](TESTING_REPORT.md) for the exact workflows and evidence boundary.
 
 ## Remaining work
 
-1. Finish field-level OpenAPI for all remaining Super Admin, billing mutation, upload, and webhook routes.
-2. Extend cross-tenant tests to every ID-based mutation, protected route, and admin operation; current verified route coverage is enumerated in the matrix.
-3. Run the workflow on GitHub after authenticated repository access is available.
+1. OpenAPI now includes the billing adjustment, waiver, leave review, and Super Admin route families. Complete field-level schemas remain for upload, webhook, some notification/tenant routes, and generic Super Admin mutation payloads.
+2. Regression checks now include cross-tenant invoice adjustment and waiver. Full route-by-route cross-tenant mutation coverage remains outstanding for uploads, webhook behavior, and several non-financial ID mutations.
+3. Run the updated workflow on GitHub after authenticated repository access is available.
 4. Test configured external integrations and production deployment in their target environments.
 5. Rotate the local database credential exposed in an earlier diagnostic error; it was not used for testing.
 

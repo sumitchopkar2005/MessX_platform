@@ -1,12 +1,18 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
 const mongoose = require('mongoose');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'isolated-integration-secret-at-least-32-characters';
 process.env.CLIENT_URL = 'http://localhost:5173';
+const localMongoBinary = 'C:/Program Files/MongoDB/Server/8.2/bin/mongod.exe';
+process.env.MONGOMS_VERSION = '8.2.0';
+if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync(localMongoBinary)) {
+  process.env.MONGOMS_SYSTEM_BINARY = localMongoBinary;
+}
 
 const { app } = require('../src/app');
 const { signToken } = require('../src/middleware/auth');
@@ -234,6 +240,118 @@ test('concurrent approvals atomically update invoices, credit, and unique receip
   assert.equal((await Counter.findById(counter._id)).seq, 3);
 });
 
+test('concurrent payments for one invoice serialize paid balance and excess credit', async () => {
+  const invoice = await createInvoice(orgB, '2026-10', 100);
+  const submissions = await Promise.all(
+    [60, 70].map((amount, index) =>
+      request('/api/payments', {
+        user: orgB.member,
+        method: 'POST',
+        body: { invoiceId: invoice._id, amount, method: 'cash' },
+        headers: { 'Idempotency-Key': `beta-same-invoice-${index}` },
+      })
+    )
+  );
+  assert.ok(submissions.every((response) => response.status === 201));
+  const responses = await Promise.all(
+    submissions.map((submission) =>
+      request(`/api/payments/${submission.body.payment._id}/review`, {
+        user: orgB.owner,
+        method: 'POST',
+        body: { action: 'approve' },
+      })
+    )
+  );
+  assert.ok(responses.every((response) => response.status === 200));
+  const [updated, member, payments] = await Promise.all([
+    Invoice.findById(invoice._id),
+    User.findById(orgB.member._id),
+    Payment.find({ _id: { $in: submissions.map((item) => item.body.payment._id) } }),
+  ]);
+  assert.equal(updated.paidAmount, 100);
+  assert.equal(updated.status, 'paid');
+  assert.equal(member.creditBalance, 30);
+  assert.equal(
+    payments.reduce((sum, payment) => sum + payment.creditUsed, 0),
+    30
+  );
+  assert.equal(new Set(payments.map((payment) => payment.receiptNumber)).size, 2);
+});
+
+test('invoice adjustments atomically credit overpayment once and tenant-scoped waiver closes balance', async () => {
+  const invoice = await createInvoice(orgB, '2026-11', 100);
+  await Invoice.updateOne({ _id: invoice._id }, { $set: { paidAmount: 80, status: 'partial' } });
+  const adjustment = await request(`/api/billing/invoices/${invoice._id}`, {
+    user: orgB.owner,
+    method: 'PATCH',
+    body: { discount: 50 },
+  });
+  assert.equal(adjustment.status, 200);
+  assert.equal(adjustment.body.invoice.totalAmount, 50);
+  assert.equal(adjustment.body.invoice.paidAmount, 50);
+  assert.equal((await User.findById(orgB.member._id)).creditBalance, 60);
+  const repeat = await request(`/api/billing/invoices/${invoice._id}`, {
+    user: orgB.owner,
+    method: 'PATCH',
+    body: { notes: 'No second credit' },
+  });
+  assert.equal(repeat.status, 200);
+  assert.equal((await User.findById(orgB.member._id)).creditBalance, 60);
+  const crossTenantAdjustment = await request(`/api/billing/invoices/${invoice._id}`, {
+    user: orgA.owner,
+    method: 'PATCH',
+    body: { discount: 0 },
+  });
+  const crossTenantWaiver = await request(`/api/billing/invoices/${invoice._id}/waive`, {
+    user: orgA.owner,
+    method: 'POST',
+  });
+  assert.equal(crossTenantAdjustment.status, 404);
+  assert.equal(crossTenantWaiver.status, 404);
+  assert.equal((await Invoice.findById(invoice._id)).discount, 50);
+
+  const waiverInvoice = await createInvoice(orgB, '2026-12', 100);
+  await Invoice.updateOne({ _id: waiverInvoice._id }, { $set: { paidAmount: 25, status: 'partial' } });
+  const waived = await request(`/api/billing/invoices/${waiverInvoice._id}/waive`, {
+    user: orgB.owner,
+    method: 'POST',
+    body: { note: 'Approved balance relief' },
+  });
+  assert.equal(waived.status, 200);
+  assert.equal(waived.body.invoice.status, 'waived');
+  assert.equal(waived.body.invoice.totalAmount, 25);
+  assert.equal((await User.findById(orgB.member._id)).creditBalance, 60);
+});
+
+test('concurrent approval of a leave adjustment credits a paid invoice only once', async () => {
+  const month = new Date().toISOString().slice(0, 7);
+  const plan = await Plan.create({ mess: orgA.mess._id, name: 'Leave credit plan', monthlyFee: 300 });
+  await User.updateOne({ _id: orgA.member._id }, { $set: { plan: plan._id } });
+  const invoice = await createInvoice(orgA, month, 300);
+  await Invoice.updateOne({ _id: invoice._id }, { $set: { paidAmount: 300, status: 'paid' } });
+  const leave = await Leave.create({
+    mess: orgA.mess._id,
+    member: orgA.member._id,
+    startDate: new Date(),
+    endDate: new Date(),
+    days: 1,
+    reason: 'One day billing adjustment',
+    adjustmentAmount: 10,
+  });
+  const approvals = await Promise.all(
+    [0, 1].map(() =>
+      request(`/api/leaves/${leave._id}/review`, {
+        user: orgA.owner,
+        method: 'POST',
+        body: { action: 'approve' },
+      })
+    )
+  );
+  assert.ok(approvals.every((response) => response.status === 200));
+  assert.equal((await User.findById(orgA.member._id)).creditBalance, 30);
+  assert.equal((await Leave.findById(leave._id)).adjustmentApplied, true);
+});
+
 test('owner invoice generation persists monthly plan charges and applies existing member credit', async () => {
   const plan = await Plan.create({
     mess: orgA.mess._id,
@@ -252,9 +370,9 @@ test('owner invoice generation persists monthly plan charges and applies existin
   });
   assert.equal(generated.status, 201);
   assert.equal(generated.body.invoice.baseAmount, 100);
-  assert.equal(generated.body.invoice.creditApplied, 20);
-  assert.equal(generated.body.invoice.paidAmount, 20);
-  assert.equal(generated.body.invoice.totalAmount, 80);
+  assert.equal(generated.body.invoice.creditApplied, 30);
+  assert.equal(generated.body.invoice.paidAmount, 30);
+  assert.equal(generated.body.invoice.totalAmount, 70);
   assert.equal((await User.findById(orgA.member._id)).creditBalance, 0);
   const duplicate = await request('/api/billing/invoices', {
     user: orgA.owner,
@@ -265,7 +383,38 @@ test('owner invoice generation persists monthly plan charges and applies existin
   assert.equal(await Invoice.countDocuments({ mess: orgA.mess._id, member: orgA.member._id, month }), 1);
 });
 
+test('concurrent invoice generation consumes available member credit once', async () => {
+  const plan = await Plan.create({
+    mess: orgA.mess._id,
+    name: 'Concurrent invoice plan',
+    monthlyFee: 200,
+  });
+  await User.updateOne({ _id: orgA.member._id }, { $set: { plan: plan._id, creditBalance: 50 } });
+  const date = new Date();
+  date.setMonth(date.getMonth() + 4);
+  const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  const results = await Promise.all(
+    [0, 1].map(() =>
+      request('/api/billing/invoices', {
+        user: orgA.owner,
+        method: 'POST',
+        body: { memberId: orgA.member._id, month },
+      })
+    )
+  );
+  assert.deepEqual(results.map((result) => result.status).sort(), [201, 409]);
+  const invoices = await Invoice.find({ mess: orgA.mess._id, member: orgA.member._id, month });
+  assert.equal(invoices.length, 1);
+  assert.equal(invoices[0].creditApplied, 50);
+  assert.equal(invoices[0].paidAmount, 50);
+  assert.equal((await User.findById(orgA.member._id)).creditBalance, 0);
+});
+
 test('failed approval rolls back the pending payment status', async () => {
+  const receiptCounterBefore = await Counter.countDocuments({
+    mess: orgB.mess._id,
+    type: `receipt-${new Date().getFullYear()}`,
+  });
   const invoice = await createInvoice(orgB, '2026-05', 80);
   const missingMemberId = new mongoose.Types.ObjectId();
   const payment = await Payment.create({
@@ -286,7 +435,7 @@ test('failed approval rolls back the pending payment status', async () => {
   assert.equal((await Invoice.findById(invoice._id)).paidAmount, 0);
   assert.equal(
     await Counter.countDocuments({ mess: orgB.mess._id, type: `receipt-${new Date().getFullYear()}` }),
-    0
+    receiptCounterBefore
   );
 });
 
@@ -342,7 +491,8 @@ test('payment, invoice, attendance, leave, menu, and complaint reads stay inside
   assert.equal(attendance.body.members.length, 1);
   assert.equal(menus.body.menus.length, 0);
   assert.equal(complaints.body.complaints.length, 0);
-  assert.equal(leaves.body.leaves.length, 0);
+  assert.ok(leaves.body.leaves.every((leave) => String(leave.mess) === String(orgA.mess._id)));
+  assert.ok(leaves.body.leaves.some((leave) => leave.reason === 'One day billing adjustment'));
   assert.equal(crossReview.status, 404);
 });
 
@@ -453,6 +603,8 @@ test('tenant-scoped members, plans, invitations, announcements, expenses, suppor
   assert.deepEqual(plans.body.plans.map((plan) => plan.name).sort(), [
     'Alpha monthly billing plan',
     'Alpha plan',
+    'Concurrent invoice plan',
+    'Leave credit plan',
   ]);
   assert.deepEqual(
     invitations.body.invitations.map((invite) => invite.email),

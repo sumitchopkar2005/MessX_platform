@@ -8,6 +8,9 @@ const accounts = {
 
 async function login(page, account) {
   await page.goto('/login');
+  await expect(page.getByText('Demo workspace')).toHaveCount(
+    process.env.VITE_ENABLE_DEMO_LOGIN === 'true' ? 1 : 0
+  );
   await page.getByPlaceholder('you@example.com').fill(account.email);
   await page.locator('input[autocomplete="current-password"]').fill(account.password);
   await page.getByRole('button', { name: /sign in/i }).click();

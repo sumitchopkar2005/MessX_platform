@@ -2,9 +2,9 @@
 
 ## Executed verification
 
-- Runtime: **Node.js 24.12.0** through the final clean-install, lint, test, build, and Playwright checks.
-- Backend clean install: `npm ci` completed from the current lockfile.
-- Backend `npm test`: **89 passed, 0 failed, 0 skipped**. This includes HTTP/unit coverage plus a disposable MongoMemoryReplSet integration suite. The integration database is `messx_integration`; it uses separate Alpha and Beta owner/member fixtures and never reads `server/.env` or an external Mongo URI.
+- Runtime: **Node.js 24.12.0 / npm 11.6.2** through the final clean-install, lint, test, build, and Playwright checks.
+- Backend clean install: `npm ci` completed from the repaired lockfile (467 packages; 0 audit findings). The frontend CI reproduction installed 648 client packages and then 467 backend packages through `npm ci --prefix ../server`.
+- Backend `npm test`: **94 passed, 0 failed, 0 skipped**. This includes HTTP/unit coverage plus a disposable MongoMemoryReplSet integration suite. The integration database is `messx_integration`; it uses separate Alpha and Beta owner/member fixtures and never reads `server/.env` or an external Mongo URI.
 - Backend `npm run lint`, `npm run format:check`, and `npm audit --audit-level=moderate`: passed; zero advisories.
 - Frontend clean install: `npm ci` passed. Frontend `npm run lint`, `npm run format:check`, `npm run build`, and `npm audit --audit-level=moderate`: passed; zero advisories.
 - Production bundle entry: **379.23 kB (120.04 kB gzip)**. Recorded pre-splitting entry: 1,187.18 kB (309 kB gzip), approximately 68% smaller. Largest Recharts chunk: 398.81 kB (109.61 kB gzip).
@@ -16,7 +16,7 @@
 
 ## MongoDB integration evidence
 
-The replica-set integration suite confirms database readiness and two-tenant fixtures; duplicate payment request replay and payload mismatch rejection; concurrent approval of separate payments and repeated concurrent approval of the same payment; invoice paid balances/status; excess payment credit; unique receipt sequence; PDF receipt response; transaction rollback after a missing member; manual invoice generation with credit application and duplicate rejection; and tenant-scoped reads/writes for payments, invoices, attendance, leaves, menus, complaints, members, plans, invitations, announcements, expenses, support, and notifications.
+The replica-set integration suite confirms database readiness and two-tenant fixtures; duplicate payment request replay and payload mismatch rejection; concurrent approval of separate payments and repeated concurrent approval of the same payment; two concurrent payments against one invoice; concurrent invoice generation and one-time credit use; invoice adjustments, waiver, credit balances, and cross-tenant mutation denial; concurrent leave approval credit applied once; unique receipt sequence; PDF receipt response; transaction rollback after a missing member; manual invoice generation; and tenant-scoped reads/writes for payments, invoices, attendance, leaves, menus, complaints, members, plans, invitations, announcements, expenses, support, and notifications.
 
 See [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md) for the exact route-family assertions and the untested ID-mutation surfaces. Passing these tests does not certify every protected route or every edge case.
 
@@ -30,7 +30,7 @@ The browser assertions checked API responses, MongoDB-backed records, and uncaug
 
 ## Remaining verification limits
 
-- GitHub Actions YAML and jobs are configured, but the workflow was not run remotely because GitHub CLI authentication is unavailable. There is a Git remote, but no authenticated repository session.
+- The frontend E2E job now runs `npm ci --prefix ../server` before Playwright so its API fixture can resolve Mongoose. That exact clean-install sequence passed locally. GitHub Actions YAML and jobs are configured, but the workflow was not run remotely because GitHub CLI (`gh`) is not installed in this workspace.
 - The OpenAPI document covers the primary field-level contracts and tested workflows. It is not exhaustive for all Super Admin CRUD/security/communications, full invoice mutation, upload, or webhook operations.
 - Provider delivery (SMTP, WhatsApp, FCM, Cloudinary), hosted deployment, and production readiness were not tested.
 - A local credential incident is documented in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). Rotate the exposed local database credential before reuse.

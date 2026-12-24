@@ -227,7 +227,7 @@ router.post(
         });
       }
     } catch (err) {
-      console.error('[invitation] invoice creation failed:', err.message);
+      console.error('[invitation] invoice creation failed', { name: err.name || 'Error' });
     }
 
     await notify({

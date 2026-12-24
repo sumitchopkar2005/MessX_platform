@@ -68,7 +68,10 @@ async function start() {
     process.once('SIGINT', () => shutdown('SIGINT'));
     process.once('SIGTERM', () => shutdown('SIGTERM'));
   } catch (err) {
-    console.error(`[api] failed to start: ${err.message}`);
+    console.error('[api] failed to start', {
+      name: String(err.name || 'Error').slice(0, 80),
+      code: typeof err.code === 'string' || typeof err.code === 'number' ? err.code : undefined,
+    });
     process.exit(1);
   }
 }

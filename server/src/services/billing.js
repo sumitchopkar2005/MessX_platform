@@ -4,6 +4,7 @@ const Leave = require('../models/Leave');
 const User = require('../models/User');
 const Plan = require('../models/Plan');
 const Mess = require('../models/Mess');
+const mongoose = require('mongoose');
 const { addMonths, anniversaryInMonth, monthKey, addDays, startOfDay } = require('../utils/dates');
 const { round2 } = require('../utils/helpers');
 
@@ -24,8 +25,8 @@ function leaveAdjustmentFor(mess, monthlyFee, days) {
   return round2((monthlyFee / 30) * capped);
 }
 
-async function nextInvoiceNumber(messId, year) {
-  const seq = await Counter.next(messId, `invoice-${year}`);
+async function nextInvoiceNumber(messId, year, session) {
+  const seq = await Counter.next(messId, `invoice-${year}`, { session });
   return `INV-${year}-${String(seq).padStart(4, '0')}`;
 }
 
@@ -52,75 +53,97 @@ function recalcInvoice(invoice, mess) {
  * Applies member discount, approved leave adjustments and available credit.
  */
 async function ensureInvoice(member, month, { generatedBy = 'auto', mess } = {}) {
-  const existing = await Invoice.findOne({ member: member._id, month });
-  if (existing) return { invoice: existing, created: false };
-
   const [year, monthIndex] = String(month).split('-').map(Number);
-  if (!year || !monthIndex) throw new Error(`Invalid month "${month}"`);
-  const messDoc = mess || (await Mess.findById(member.mess));
-  const plan = member.plan ? await Plan.findById(member.plan) : null;
-  if (!plan) return { invoice: null, created: false, reason: 'Member has no plan' };
-  const baseAmount = round2(plan.monthlyFee || 0);
-  const anchor = member.cycleStart || member.joiningDate || new Date();
-  const anniversary = anniversaryInMonth(anchor, new Date(Date.UTC(year, monthIndex - 1, 1)));
-  const periodStart = anniversary;
-  const periodEnd = addMonths(periodStart, 1);
+  if (!year || monthIndex < 1 || monthIndex > 12 || !/^\d{4}-\d{2}$/.test(String(month)))
+    throw new Error('Invalid billing month');
+  const session = await mongoose.startSession();
+  let result;
+  try {
+    await session.withTransaction(async () => {
+      const existing = await Invoice.findOne({ member: member._id, month }).session(session);
+      if (existing) {
+        result = { invoice: existing, created: false };
+        return;
+      }
+      const freshMember = await User.findById(member._id).session(session);
+      if (!freshMember) throw new Error('Member not found while generating invoice');
+      const messDoc = mess || (await Mess.findById(freshMember.mess).session(session));
+      const plan = freshMember.plan ? await Plan.findById(freshMember.plan).session(session) : null;
+      if (!plan) {
+        result = { invoice: null, created: false, reason: 'Member has no plan' };
+        return;
+      }
+      const baseAmount = round2(plan.monthlyFee || 0);
+      const anchor = freshMember.cycleStart || freshMember.joiningDate || new Date();
+      const periodStart = anniversaryInMonth(anchor, new Date(Date.UTC(year, monthIndex - 1, 1)));
+      const periodEnd = addMonths(periodStart, 1);
+      const joining = freshMember.joiningDate ? startOfDay(freshMember.joiningDate) : null;
+      if (joining && periodEnd <= joining) {
+        result = { invoice: null, created: false, reason: 'Billing period is before the joining date' };
+        return;
+      }
 
-  const joining = member.joiningDate ? startOfDay(member.joiningDate) : null;
-  if (joining && periodEnd <= joining) {
-    return { invoice: null, created: false, reason: 'Billing period is before the joining date' };
+      const discount = discountForMember(freshMember, baseAmount);
+      const pendingLeaves = await Leave.find({
+        member: freshMember._id,
+        status: 'approved',
+        adjustmentApplied: false,
+        adjustmentAmount: { $gt: 0 },
+        startDate: { $lt: periodEnd },
+        endDate: { $gte: periodStart },
+      }).session(session);
+      const leaveAdjustment = round2(
+        pendingLeaves.reduce((sum, leave) => sum + (leave.adjustmentAmount || 0), 0)
+      );
+      const tentative = Math.max(0, round2(baseAmount - discount - leaveAdjustment));
+      const creditApplied = round2(Math.min(freshMember.creditBalance || 0, tentative));
+      const invoice = new Invoice({
+        mess: freshMember.mess,
+        member: freshMember._id,
+        plan: plan._id,
+        number: await nextInvoiceNumber(freshMember.mess, year, session),
+        month,
+        periodStart,
+        periodEnd,
+        dueDate: periodStart,
+        baseAmount,
+        discount,
+        leaveAdjustment,
+        creditApplied,
+        totalAmount: round2(tentative - creditApplied),
+        paidAmount: creditApplied,
+        status: 'pending',
+        generatedBy,
+      });
+      recalcInvoice(invoice, messDoc);
+      await invoice.save({ session });
+      if (creditApplied > 0) {
+        await User.updateOne(
+          { _id: freshMember._id, creditBalance: { $gte: creditApplied } },
+          { $inc: { creditBalance: -creditApplied } },
+          { session }
+        );
+        freshMember.creditBalance = round2((freshMember.creditBalance || 0) - creditApplied);
+      }
+      if (pendingLeaves.length) {
+        await Leave.updateMany(
+          { _id: { $in: pendingLeaves.map((leave) => leave._id) }, adjustmentApplied: false },
+          { adjustmentApplied: true, adjustmentNote: `Adjusted on invoice ${invoice.number}` },
+          { session }
+        );
+      }
+      result = { invoice, created: true, mess: messDoc, plan };
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      const existing = await Invoice.findOne({ member: member._id, month });
+      if (existing) return { invoice: existing, created: false };
+    }
+    throw error;
+  } finally {
+    await session.endSession();
   }
-
-  const discount = discountForMember(member, baseAmount);
-
-  const pendingLeaves = await Leave.find({
-    member: member._id,
-    status: 'approved',
-    adjustmentApplied: false,
-    adjustmentAmount: { $gt: 0 },
-    startDate: { $lt: periodEnd },
-    endDate: { $gte: periodStart },
-  });
-  const leaveAdjustment = round2(pendingLeaves.reduce((sum, l) => sum + (l.adjustmentAmount || 0), 0));
-
-  const tentative = Math.max(0, round2(baseAmount - discount - leaveAdjustment));
-  const creditApplied = round2(Math.min(member.creditBalance || 0, tentative));
-  const totalAmount = round2(tentative - creditApplied);
-
-  const invoice = await Invoice.create({
-    mess: member.mess,
-    member: member._id,
-    plan: plan._id,
-    number: await nextInvoiceNumber(member.mess, year),
-    month,
-    periodStart,
-    periodEnd,
-    dueDate: periodStart,
-    baseAmount,
-    discount,
-    leaveAdjustment,
-    creditApplied,
-    totalAmount,
-    paidAmount: creditApplied,
-    status: 'pending',
-    generatedBy,
-    notes: '',
-  });
-  recalcInvoice(invoice, messDoc);
-  await invoice.save();
-
-  if (creditApplied > 0) {
-    await User.updateOne({ _id: member._id }, { $inc: { creditBalance: -creditApplied } });
-    member.creditBalance = Math.max(0, (member.creditBalance || 0) - creditApplied);
-  }
-  if (pendingLeaves.length) {
-    await Leave.updateMany(
-      { _id: { $in: pendingLeaves.map((l) => l._id) } },
-      { adjustmentApplied: true, adjustmentNote: `Adjusted on invoice ${invoice.number}` }
-    );
-  }
-
-  return { invoice, created: true, mess: messDoc, plan };
+  return result;
 }
 
 async function generateInvoicesForMonth(mess, month, { generatedBy = 'manual' } = {}) {
@@ -137,7 +160,7 @@ async function generateInvoicesForMonth(mess, month, { generatedBy = 'manual' } 
         } else result.skipped += 1;
       } else result.failed += 1;
     } catch (err) {
-      console.error('[billing] invoice generation failed:', err.message);
+      console.error('[billing] invoice generation failed', { name: err.name || 'Error' });
       result.failed += 1;
     }
   }
@@ -147,31 +170,50 @@ async function generateInvoicesForMonth(mess, month, { generatedBy = 'manual' } 
 /** Applies an approved leave's monetary adjustment to the invoice for its month. */
 async function applyLeaveAdjustment(leave) {
   if (!leave.adjustmentAmount || leave.adjustmentApplied) return { applied: false };
-  const month = monthKey(leave.startDate);
-  const invoice = await Invoice.findOne({ member: leave.member, month });
-  const mess = await Mess.findById(leave.mess);
-
-  if (invoice && invoice.status !== 'waived' && invoice.status !== 'paid') {
-    invoice.leaveAdjustment = round2((invoice.leaveAdjustment || 0) + leave.adjustmentAmount);
-    recalcInvoice(invoice, mess);
-    await invoice.save();
-    leave.adjustmentApplied = true;
-    leave.adjustmentNote = `Adjusted on invoice ${invoice.number}`;
-    await leave.save();
-    return { applied: true, invoice };
+  const session = await mongoose.startSession();
+  let result;
+  try {
+    await session.withTransaction(async () => {
+      const currentLeave = await Leave.findOne({ _id: leave._id, adjustmentApplied: false }).session(session);
+      if (!currentLeave || !currentLeave.adjustmentAmount) {
+        result = { applied: false };
+        return;
+      }
+      const month = monthKey(currentLeave.startDate);
+      const invoice = await Invoice.findOne({
+        member: currentLeave.member,
+        mess: currentLeave.mess,
+        month,
+      }).session(session);
+      const mess = await Mess.findById(currentLeave.mess).session(session);
+      if (invoice && invoice.status !== 'waived' && invoice.status !== 'paid') {
+        invoice.leaveAdjustment = round2((invoice.leaveAdjustment || 0) + currentLeave.adjustmentAmount);
+        recalcInvoice(invoice, mess);
+        await invoice.save({ session });
+        currentLeave.adjustmentApplied = true;
+        currentLeave.adjustmentNote = `Adjusted on invoice ${invoice.number}`;
+        await currentLeave.save({ session });
+        result = { applied: true, invoice };
+      } else if (invoice && invoice.status === 'paid') {
+        await User.updateOne(
+          { _id: currentLeave.member },
+          { $inc: { creditBalance: currentLeave.adjustmentAmount } },
+          { session }
+        );
+        currentLeave.adjustmentApplied = true;
+        currentLeave.adjustmentNote = `Invoice ${invoice.number} already paid — amount added as credit`;
+        await currentLeave.save({ session });
+        result = { applied: true, credited: true };
+      } else {
+        currentLeave.adjustmentNote = 'Will be applied to the invoice for this month';
+        await currentLeave.save({ session });
+        result = { applied: false, deferred: true };
+      }
+    });
+  } finally {
+    await session.endSession();
   }
-
-  if (invoice && invoice.status === 'paid') {
-    await User.updateOne({ _id: leave.member }, { $inc: { creditBalance: leave.adjustmentAmount } });
-    leave.adjustmentApplied = true;
-    leave.adjustmentNote = `Invoice ${invoice.number} already paid — amount added as credit`;
-    await leave.save();
-    return { applied: true, credited: true };
-  }
-
-  leave.adjustmentNote = 'Will be applied to the invoice for this month';
-  await leave.save();
-  return { applied: false, deferred: true };
+  return result;
 }
 
 async function invoiceForMemberMonth(memberId, month) {

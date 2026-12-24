@@ -49,13 +49,13 @@ async function sendWhatsApp({ to, message, templateParams }) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const error = data?.error?.message || `HTTP ${res.status}`;
-      console.error('[whatsapp:failed]', error);
+      console.error('[whatsapp:failed]', { name: error?.name || 'Error' });
       return { status: 'failed', error };
     }
     return { status: 'sent', messageId: data?.messages?.[0]?.id };
   } catch (err) {
-    console.error('[whatsapp:failed]', err.message);
-    return { status: 'failed', error: err.message };
+    console.error('[whatsapp:failed]', { name: err.name || 'Error' });
+    return { status: 'failed', error: 'WhatsApp delivery failed' };
   }
 }
 

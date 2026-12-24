@@ -70,7 +70,7 @@ async function runPlatformJobs({ today = new Date() } = {}) {
       await subscription.save();
       summary.expired += 1;
     } catch (err) {
-      summary.errors.push(`expire:${subscription._id}:${err.message}`);
+      summary.errors.push(`expire:${subscription._id}:failed`);
     }
   }
 
@@ -112,7 +112,7 @@ async function runPlatformJobs({ today = new Date() } = {}) {
       await subscription.save();
       summary.reminders += 1;
     } catch (err) {
-      summary.errors.push(`reminder:${subscription._id}:${err.message}`);
+      summary.errors.push(`reminder:${subscription._id}:failed`);
     }
   }
 
@@ -126,7 +126,7 @@ async function runPlatformJobs({ today = new Date() } = {}) {
       await sendCampaign(campaign);
       summary.campaignsSent += 1;
     } catch (err) {
-      summary.errors.push(`campaign:${campaign._id}:${err.message}`);
+      summary.errors.push(`campaign:${campaign._id}:failed`);
     }
   }
 
@@ -149,7 +149,7 @@ function startPlatformScheduler(intervalMs = 5 * 60 * 1000) {
         );
       }
     } catch (err) {
-      console.error('[platform-jobs] run failed:', err.message);
+      console.error('[platform-jobs] run failed', { name: err.name || 'Error' });
     } finally {
       running = false;
     }

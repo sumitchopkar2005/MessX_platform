@@ -75,7 +75,7 @@ router.post(
     });
 
     await notifyAdminsOfTicket(ticket, req.user).catch((err) =>
-      console.warn('[support] admin notification failed:', err.message)
+      console.warn('[support] admin notification failed', { name: err.name || 'Error' })
     );
     res.status(201).json({ ticket, message: 'Ticket submitted to MessX support' });
   })

@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Invoice = require('../models/Invoice');
 const Payment = require('../models/Payment');
 const User = require('../models/User');
@@ -167,6 +168,8 @@ router.post(
   ownerGuard,
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['memberId', 'month']);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(req.body.month)))
+      throw new ApiError(400, 'Month must use YYYY-MM with a valid month');
     const member = await User.findOne({ _id: req.body.memberId, mess: req.user.mess, role: 'member' });
     if (!member) throw new ApiError(404, 'Member not found');
     const mess = await Mess.findById(req.user.mess);
@@ -209,24 +212,46 @@ router.patch(
   '/invoices/:id',
   ownerGuard,
   asyncHandler(async (req, res) => {
-    const invoice = await Invoice.findOne({ _id: req.params.id, mess: req.user.mess });
-    if (!invoice) throw new ApiError(404, 'Invoice not found');
-    const mess = await Mess.findById(req.user.mess);
+    const session = await mongoose.startSession();
+    let invoice;
+    try {
+      await session.withTransaction(async () => {
+        invoice = await Invoice.findOne({ _id: req.params.id, mess: req.user.mess }).session(session);
+        if (!invoice) throw new ApiError(404, 'Invoice not found');
+        const mess = await Mess.findById(req.user.mess).session(session);
 
-    if (req.body.discount !== undefined) invoice.discount = Math.max(0, Number(req.body.discount));
-    if (req.body.leaveAdjustment !== undefined)
-      invoice.leaveAdjustment = Math.max(0, Number(req.body.leaveAdjustment));
-    if (req.body.lateFee !== undefined) invoice.lateFee = Math.max(0, Number(req.body.lateFee));
-    if (req.body.notes !== undefined) invoice.notes = req.body.notes;
-    if (req.body.dueDate) invoice.dueDate = new Date(req.body.dueDate);
-
-    recalcInvoice(invoice, mess);
-    if (invoice.paidAmount > invoice.totalAmount) {
-      const excess = round2(invoice.paidAmount - invoice.totalAmount);
-      invoice.paidAmount = invoice.totalAmount;
-      await User.updateOne({ _id: invoice.member }, { $inc: { creditBalance: excess } });
+        for (const field of ['discount', 'leaveAdjustment', 'lateFee']) {
+          if (req.body[field] === undefined) continue;
+          const value = Number(req.body[field]);
+          if (!Number.isFinite(value) || value < 0)
+            throw new ApiError(400, `${field} must be a non-negative number`);
+          invoice[field] = round2(value);
+        }
+        if (req.body.notes !== undefined) {
+          if (typeof req.body.notes !== 'string' || req.body.notes.length > 1000)
+            throw new ApiError(400, 'notes must be a string of at most 1000 characters');
+          invoice.notes = req.body.notes;
+        }
+        if (req.body.dueDate !== undefined) {
+          const dueDate = new Date(req.body.dueDate);
+          if (Number.isNaN(dueDate.getTime())) throw new ApiError(400, 'Invalid due date');
+          invoice.dueDate = dueDate;
+        }
+        recalcInvoice(invoice, mess);
+        if (invoice.paidAmount > invoice.totalAmount) {
+          const excess = round2(invoice.paidAmount - invoice.totalAmount);
+          invoice.paidAmount = invoice.totalAmount;
+          await User.updateOne(
+            { _id: invoice.member, mess: req.user.mess },
+            { $inc: { creditBalance: excess } },
+            { session }
+          );
+        }
+        await invoice.save({ session });
+      });
+    } finally {
+      await session.endSession();
     }
-    await invoice.save();
     res.json({ invoice });
   })
 );

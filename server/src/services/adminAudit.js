@@ -41,7 +41,7 @@ function adminAudit(req, res, next) {
       ip: req.ip || '',
       userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
       metadata: { ...(detail.metadata || {}), request: sanitize(req.body) },
-    }).catch((err) => console.warn('[audit] could not write entry:', err.message));
+    }).catch((err) => console.warn('[audit] could not write entry', { name: err.name || 'Error' }));
   });
 
   return next();

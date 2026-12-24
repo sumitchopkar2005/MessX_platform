@@ -36,7 +36,7 @@ async function runBillingJobs({ messId = null, today = new Date() } = {}) {
     try {
       members = await User.find({ mess: mess._id, role: 'member', status: 'active', plan: { $ne: null } });
     } catch (err) {
-      summary.errors.push(`members:${mess._id}:${err.message}`);
+      summary.errors.push(`members:${mess._id}:failed`);
     }
     for (const member of members) {
       const anchor = member.cycleStart || member.joiningDate;
@@ -53,7 +53,7 @@ async function runBillingJobs({ messId = null, today = new Date() } = {}) {
           if (created) summary.invoicesCreated += 1;
         }
       } catch (err) {
-        summary.errors.push(`invoice:${member._id}:${err.message}`);
+        summary.errors.push(`invoice:${member._id}:failed`);
       }
     }
 
@@ -172,7 +172,7 @@ function startScheduler() {
       try {
         await runBillingJobs();
       } catch (err) {
-        console.error('[jobs] run failed:', err.message);
+        console.error('[jobs] run failed', { name: err.name || 'Error' });
       }
     },
     { timezone: process.env.CRON_TIMEZONE || 'Asia/Kolkata' }

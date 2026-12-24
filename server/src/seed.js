@@ -39,6 +39,17 @@ async function run() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Demo seeding is disabled in production. Use an isolated non-production database.');
   }
+  if (process.env.MESSX_DEMO_MODE !== 'true' || process.env.MESSX_DEMO_ISOLATED !== 'true') {
+    throw new Error('Demo seeding requires MESSX_DEMO_MODE=true and MESSX_DEMO_ISOLATED=true.');
+  }
+  const demoDbName = process.env.MONGODB_DB_NAME || 'messx';
+  if (!/(^|[-_])(demo|test|e2e)([-_]|$)/i.test(demoDbName)) {
+    throw new Error('Demo seeding requires a dedicated database name containing demo, test, or e2e.');
+  }
+  const demoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/messx';
+  if (!/^mongodb:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(demoUri)) {
+    throw new Error('Demo seeding is restricted to a local disposable MongoDB instance.');
+  }
   await connectDB();
   const force = process.argv.includes('--force');
   if (force && process.env.MESSX_ALLOW_DESTRUCTIVE_SEED !== 'true') {
@@ -47,7 +58,10 @@ async function run() {
   const superadminEmail = String(process.env.DEMO_SUPERADMIN_EMAIL || 'superadmin@messx.app')
     .trim()
     .toLowerCase();
-  const superadminPassword = process.env.DEMO_SUPERADMIN_PASSWORD || 'superadmin123';
+  const superadminPassword = process.env.DEMO_SUPERADMIN_PASSWORD;
+  if (!superadminPassword || superadminPassword.length < 10) {
+    throw new Error('DEMO_SUPERADMIN_PASSWORD must be configured with at least 10 characters.');
+  }
   const existing = await Mess.findOne();
   if (existing && !force) {
     console.log('[seed] database already has a mess — run with --force to reset and reseed');
@@ -1214,10 +1228,7 @@ async function run() {
   });
 
   console.log('\n[seed] MessX demo data created');
-  console.log(`  SuperAdmin: ${superadmin.email} (password configured for seed)`);
-  console.log('  Owner:  owner@messx.app / password123');
-  console.log('  Owner:  greenleaf@messx.app / password123');
-  console.log('  Member: rahul@messx.app / member123');
+  console.log('  Demo account credentials are intentionally omitted from logs.');
   console.log(
     `  Members: ${members.length + greenMembers.length + 3} across 3 messes, invoices in ${months.join(', ')}`
   );
@@ -1225,7 +1236,7 @@ async function run() {
 }
 
 run().catch(async (err) => {
-  console.error('[seed] failed:', err);
+  console.error('[seed] failed', { name: String(err.name || 'Error').slice(0, 80) });
   await mongoose.disconnect();
   process.exit(1);
 });

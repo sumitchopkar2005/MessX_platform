@@ -75,8 +75,8 @@ async function sendEmail({ to, subject, html, text, replyTo }) {
     console.log(`[email:sent] to=${to} subject="${subject}"`);
     return { status: 'sent', messageId: info.messageId };
   } catch (err) {
-    console.error('[email:failed]', err.message);
-    return { status: 'failed', error: err.message };
+    console.error('[email:failed]', { name: err.name || 'Error' });
+    return { status: 'failed', error: 'Email delivery failed' };
   }
 }
 

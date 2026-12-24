@@ -60,7 +60,7 @@ async function sendCampaign(campaign, actorId = null) {
         emailSubject: `${campaign.title} · MessX`,
         whatsappText: `*${campaign.title}*\n\n${campaign.body}`,
       }).catch((err) => {
-        console.warn(`[campaign] delivery failed for ${recipient.email}:`, err.message);
+        console.warn('[campaign] delivery failed', { name: err.name || 'Error' });
       });
     }
 
@@ -72,7 +72,7 @@ async function sendCampaign(campaign, actorId = null) {
     return campaign;
   } catch (err) {
     campaign.status = 'failed';
-    campaign.lastError = err.message;
+    campaign.lastError = 'Campaign delivery failed';
     await campaign.save();
     throw err;
   }

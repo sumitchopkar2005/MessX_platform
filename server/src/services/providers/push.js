@@ -28,7 +28,7 @@ function init() {
     enabled = true;
     console.log('[push] Firebase Cloud Messaging initialized');
   } catch (err) {
-    console.error('[push] init failed:', err.message);
+    console.error('[push] init failed', { name: err.name || 'Error' });
     enabled = false;
   }
   return enabled;
@@ -66,8 +66,8 @@ async function sendPush({ tokens, title, body, url, data }) {
       invalidTokens,
     };
   } catch (err) {
-    console.error('[push:failed]', err.message);
-    return { status: 'failed', error: err.message };
+    console.error('[push:failed]', { name: err.name || 'Error' });
+    return { status: 'failed', error: 'Push delivery failed' };
   }
 }
 
