@@ -1,46 +1,47 @@
-# Testing report
+# Testing and verification report
 
-## Fresh verification in this review
+## Latest verification in this review
 
-- Backend `npm test`: **94 passed, 0 failed, 0 skipped**. The run included the disposable MongoMemoryReplSet integration suite.
-- Backend `npm run lint` and `npm run format:check`: passed.
-- Frontend `npm run lint` and `npm run format:check`: passed.
-- Documentation and workflow formatting check (`npm exec prettier -- --check ../docs/openapi.yaml ../docs/TESTING_REPORT.md ../docs/KNOWN_LIMITATIONS.md ../.github/workflows/ci.yml` from `server`): passed after formatting `docs/openapi.yaml`.
-- Frontend `npm run build`: **blocked before Vite loaded the config**. esbuild reported `Cannot read directory "../../../..": Access is denied` and could not resolve `client/vite.config.js`. This is an execution-environment access failure; it does not establish a source build failure or success.
-- Playwright `npm run test:e2e`: **blocked before test collection** by the same Vite/esbuild parent-directory access denial. No browser tests ran in this review. An elevated attempt failed to start in the local execution helper, so it produced no additional test evidence.
-- The earlier recorded Playwright result of **3 passed, 0 failed, 0 skipped** remains prior evidence only; it was not reproduced in this review.
+- Backend `npm test`: **108 passed, 0 failed, 0 skipped**. This includes the disposable MongoMemoryReplSet suite and regression cases for malformed/null bodies, invalid monetary input, leave adjustment rollback, tenant scope, and billing concurrency.
+- Frontend `npm run test:e2e`: **4 passed, 0 failed, 0 skipped**. Super Admin, Mess Owner, and Member workflows passed; the fourth test captured application screenshots using isolated test data.
+- Frontend `npm run build`: passed in an authorized elevated local run. Vite 6.4.6 transformed 2,158 modules; the app entry is 379.87 kB (120.23 kB gzip). The earlier parent-directory access denial is cleared in this execution environment.
+- Node.js 24.12.0 was used to rerun the backend suite, frontend production build, and Playwright suite; the client requirement is `>=24.12.0`.
+- The six backend Prettier failures from the previous GitHub run were fixed in `server/src/app.js`, `server/src/middleware/error.js`, `server/src/routes/admin/billing.routes.js`, `server/src/routes/leaves.routes.js`, `server/src/utils/helpers.js`, and `server/test/database.integration.test.js`; backend `format:check` passes.
+- Backend/frontend lint and formatting checks passed. Both `npm audit --audit-level=moderate` commands reported **0 vulnerabilities**.
+- Docker Compose config validation passed. Backend and frontend images built; MongoDB, API, and client containers are healthy. `http://127.0.0.1:8080/api/health` returned `ok: true` and `database: ready`.
+- Local README/documentation links: **0 missing**. README embeds exactly three application dashboard screenshots; all 11 application screenshot files and all 8 CodeZero evidence files exist.
 
-## Executed verification
+## Database integration evidence
 
-- Runtime: **Node.js 24.12.0 / npm 11.6.2** through the final clean-install, lint, test, build, and Playwright checks.
-- Backend clean install: `npm ci` completed from the repaired lockfile (467 packages; 0 audit findings). The frontend CI reproduction installed 648 client packages and then 467 backend packages through `npm ci --prefix ../server`.
-- Backend `npm test`: **94 passed, 0 failed, 0 skipped**. This includes HTTP/unit coverage plus a disposable MongoMemoryReplSet integration suite. The integration database is `messx_integration`; it uses separate Alpha and Beta owner/member fixtures and never reads `server/.env` or an external Mongo URI.
-- Backend `npm run lint`, `npm run format:check`, and `npm audit --audit-level=moderate`: passed; zero advisories.
-- Frontend clean install: `npm ci` passed. Frontend `npm run lint`, `npm run format:check`, `npm run build`, and `npm audit --audit-level=moderate`: passed; zero advisories.
-- Production bundle entry: **379.23 kB (120.04 kB gzip)**. Recorded pre-splitting entry: 1,187.18 kB (309 kB gzip), approximately 68% smaller. Largest Recharts chunk: 398.81 kB (109.61 kB gzip).
-- Playwright: **3 passed, 0 failed, 0 skipped** on Node 24.12. Tests automatically start a separate disposable MongoMemoryReplSet API and Vite frontend. They cover seeded role logins and real UI/API workflows.
-- Backend Docker image and frontend Docker image both built. MongoDB, API, and client Compose containers started; `mongo` and `server` report healthy, the client responds, and `http://127.0.0.1:8080/api/health` returned `ok: true, database: ready`.
-- `docker compose --env-file .env.example config --quiet`: passed.
-- OpenAPI YAML parsed through Prettier's YAML parser; docs were formatted.
-- `git diff --check`: passed after documentation edits. Prettier parsed and checked the OpenAPI, documentation, and GitHub Actions YAML files.
+The backend integration tests create an ephemeral MongoDB replica set with WiredTiger and connect only to `messx_integration`. They create separate Alpha and Beta organization/owner/member fixtures. The suite does not read `.env` files or use an external database URI. It verifies payment idempotency, concurrent approvals, unique receipts, invoice payment/adjustment/waiver, credits, invoice generation, leave approval idempotency, and simulated leave credit-write failure rollback. Tenant assertions cover the route families shown in [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md).
 
-## MongoDB integration evidence
+Playwright starts a separate disposable replica-set API database (`messx_playwright_isolated`) with fixed test-only accounts, plus Vite. Browser tests assert UI actions, API results, persisted records, and absence of uncaught page errors. Screenshot artifacts are in [docs/screenshots/application](screenshots/README.md).
 
-The replica-set integration suite confirms database readiness and two-tenant fixtures; duplicate payment request replay and payload mismatch rejection; concurrent approval of separate payments and repeated concurrent approval of the same payment; two concurrent payments against one invoice; concurrent invoice generation and one-time credit use; invoice adjustments, waiver, credit balances, and cross-tenant mutation denial; concurrent leave approval credit applied once; unique receipt sequence; PDF receipt response; transaction rollback after a missing member; manual invoice generation; and tenant-scoped reads/writes for payments, invoices, attendance, leaves, menus, complaints, members, plans, invitations, announcements, expenses, support, and notifications.
+## Playwright workflows
 
-See [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md) for the exact route-family assertions and the untested ID-mutation surfaces. Passing these tests does not certify every protected route or every edge case.
+- **Super Admin:** dashboard, organizations, subscriptions, and support using seeded records.
+- **Mess Owner:** member invitation, billing/payment approval and receipt, attendance, leave approval, menu, and complaint views.
+- **Member:** dashboard/invoice, payment submission, attendance, leave, and complaint actions.
+- **Screenshot capture:** login, all three role dashboards, organizations, members, billing, attendance, leave, menu, and responsive mobile dashboard.
 
-## Playwright workflow evidence
+## Prior evidence and execution limits
 
-- **Super Admin:** logged in; opened organization, subscription, and support pages containing seeded records; queried their API results.
-- **Mess Owner:** created and persisted a member invitation; approved a seeded payment and confirmed receipt issuance; saved attendance; approved a leave; published a menu; and viewed the seeded complaint.
-- **Member:** logged in and opened dashboard/invoice views; submitted a payment; marked attendance and confirmed persisted totals; submitted leave and complaint requests and confirmed persisted API records.
+Earlier reports recorded 94 backend and 3 Playwright passes. Those counts are historical and have been superseded by the latest 108 backend and 4 Playwright passes above. During an earlier sandboxed run, Vite/esbuild could not read a repository parent directory; an authorized elevated local build and Playwright run subsequently passed. This was an environment access issue, not a source failure.
 
-The browser assertions checked API responses, MongoDB-backed records, and uncaught page errors. These tests exercise critical workflows, not every panel action.
+During development, the first new body-validation regression run reported 103 passed / 4 failed due to response-message assertions; the next rollback-test run reported 106 passed / 1 failed due to fixture setup. The assertions and fixture were corrected. The final backend rerun had 108 passed / 0 failed / 0 skipped. A sandboxed npm audit attempt could not reach the registry; the elevated audits completed and each reported zero vulnerabilities.
 
-## Remaining verification limits
+The latest existing remote run, [GitHub Actions run 3](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51651094657), completed on 2026-12-24 with the frontend job passing and backend job failing at `npm run format:check` (six formatting files). Those files have since been formatted and the full backend formatting check passes locally. The current working-tree changes have not been pushed, so GitHub has not run CI against this final state. External provider delivery and hosted production deployment are also not verified.
 
-- The frontend E2E job now runs `npm ci --prefix ../server` before Playwright so its API fixture can resolve Mongoose. That exact clean-install sequence passed locally. GitHub Actions YAML and jobs are configured, but the workflow was not run remotely because GitHub CLI (`gh`) is not installed in this workspace.
-- The OpenAPI document covers the primary field-level contracts and tested workflows. It is not exhaustive for all Super Admin CRUD/security/communications, full invoice mutation, upload, or webhook operations.
-- Provider delivery (SMTP, WhatsApp, FCM, Cloudinary), hosted deployment, and production readiness were not tested.
-- A local credential incident is documented in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). Rotate the exposed local database credential before reuse.
+## Commands
+
+Run from their respective directories:
+
+```text
+server: npm ci; npm test; npm run lint; npm run format:check; npm audit --audit-level=moderate
+client: npm ci; npm run lint; npm run format:check; npm run build; npm run test:e2e; npm audit --audit-level=moderate
+root: docker compose --env-file .env.example config --quiet
+```
+
+## Security boundary
+
+No test writes to production data. The test fixtures have `.test` email domains and use in-memory replica sets. The local credential accidentally exposed in an earlier diagnostic requires manual rotation by the account owner; rotation is not claimed here.

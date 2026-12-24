@@ -21,6 +21,6 @@ docker compose --env-file .env.example config
 docker compose --env-file .env.example up --build
 ```
 
-GitHub Actions is configured in `.github/workflows/ci.yml` for Node 24.12, dependency audit, lint, formatting, backend tests, frontend build, and Playwright. It was not run on GitHub because no authenticated GitHub CLI session was available. Locally, the backend integration tests and Playwright tests create their own disposable MongoDB replica sets and require no `TEST_MONGODB_URI` or role credentials.
+GitHub Actions is configured in `.github/workflows/ci.yml` for Node 24.12, dependency audit, lint, formatting, backend tests, frontend build, and Playwright. The latest existing [remote run](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51651094657) passed its frontend job but failed the backend format check; six files have since been fixed and pass locally. The current working tree has not been pushed for a new run. Locally, backend integration and Playwright tests create their own disposable MongoDB replica sets and require no external test database URI or role credentials.
 
 No cloud deployment, Atlas deployment, or live provider delivery was performed.

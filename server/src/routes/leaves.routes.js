@@ -165,10 +165,15 @@ router.post(
         currentLeave.adminNote = note;
         currentLeave.reviewedBy = req.user._id;
         currentLeave.reviewedAt = new Date();
-        currentLeave.adjustmentAmount = leaveAdjustmentFor(currentMess, plan?.monthlyFee || 0, currentLeave.days);
+        currentLeave.adjustmentAmount = leaveAdjustmentFor(
+          currentMess,
+          plan?.monthlyFee || 0,
+          currentLeave.days
+        );
         await currentLeave.save({ session });
         const result = await applyLeaveAdjustment(currentLeave, { session });
-        if (result.applied) appliedInfo = ` A billing adjustment of ${currentLeave.adjustmentAmount} was applied.`;
+        if (result.applied)
+          appliedInfo = ` A billing adjustment of ${currentLeave.adjustmentAmount} was applied.`;
         else if (result.deferred)
           appliedInfo = ` A billing adjustment of ${currentLeave.adjustmentAmount} will be applied on this month's invoice.`;
         leave.status = currentLeave.status;
@@ -181,18 +186,19 @@ router.post(
       await session.endSession();
     }
 
-    if (!alreadyApproved) await notify({
-      user: member,
-      messId: req.user.mess,
-      type: 'leave_approved',
-      title: 'Leave approved',
-      body: `Your leave from ${leave.startDate.toDateString()} to ${leave.endDate.toDateString()} was approved.${appliedInfo}${
-        note ? ` Note: ${note}` : ''
-      }`,
-      url: '/app/leave',
-      meta: { leaveId: leave._id },
-      channels: ['inapp', 'push', 'email', 'whatsapp'],
-    });
+    if (!alreadyApproved)
+      await notify({
+        user: member,
+        messId: req.user.mess,
+        type: 'leave_approved',
+        title: 'Leave approved',
+        body: `Your leave from ${leave.startDate.toDateString()} to ${leave.endDate.toDateString()} was approved.${appliedInfo}${
+          note ? ` Note: ${note}` : ''
+        }`,
+        url: '/app/leave',
+        meta: { leaveId: leave._id },
+        channels: ['inapp', 'push', 'email', 'whatsapp'],
+      });
 
     res.json({ leave });
   })

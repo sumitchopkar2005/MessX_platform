@@ -24,7 +24,7 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: npm run format:check
-      - run: npx prettier --check ../docs/openapi.yaml ../docs/API_DOCUMENTATION.md ../docs/TENANT_ISOLATION_MATRIX.md
+      - run: npx prettier --check ../README.md ../docs/*.md ../docs/openapi.yaml ../.github/workflows/ci.yml
       - run: npm test
 
   frontend:

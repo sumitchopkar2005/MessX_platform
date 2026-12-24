@@ -38,14 +38,14 @@ MessX connects these day-to-day workflows to tenant-scoped accounts and MongoDB 
 
 ## Technology stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 18, Vite, React Router, Tailwind CSS, Recharts, Workbox PWA |
-| Backend | Node.js 24.12+, Express 4, Mongoose 9, Socket.IO, JWT, PDFKit |
-| Database | MongoDB replica set (transactions required for billing workflows) |
-| Testing | Node test runner, MongoMemoryReplSet, Playwright |
-| Quality and delivery | ESLint, Prettier, Docker Compose, GitHub Actions |
-| Optional providers | Firebase Admin/FCM, SMTP, WhatsApp, Cloudinary |
+| Layer                | Technology                                                        |
+| -------------------- | ----------------------------------------------------------------- |
+| Frontend             | React 18, Vite, React Router, Tailwind CSS, Recharts, Workbox PWA |
+| Backend              | Node.js 24.12+, Express 4, Mongoose 9, Socket.IO, JWT, PDFKit     |
+| Database             | MongoDB replica set (transactions required for billing workflows) |
+| Testing              | Node test runner, MongoMemoryReplSet, Playwright                  |
+| Quality and delivery | ESLint, Prettier, Docker Compose, GitHub Actions                  |
+| Optional providers   | Firebase Admin/FCM, SMTP, WhatsApp, Cloudinary                    |
 
 MongoDB is the application's primary and only business database. Firebase is present for optional push notification delivery through FCM; it does not store members, invoices, payments, or other MessX application records. Core in-app notifications are stored in MongoDB and delivered in realtime through Socket.IO.
 
@@ -106,10 +106,11 @@ Install and configure:
 
 ```powershell
 Copy-Item .env.example .env
+Copy-Item server/.env.example server/.env
 Copy-Item client/.env.example client/.env
 ```
 
-Set a unique random `JWT_SECRET` in the root `.env`. Keep provider credentials blank unless the integration is intentionally configured. `client/.env` defaults to the local API and disables demo login helpers.
+Set a unique random `JWT_SECRET` in both the root `.env` (Compose) and `server/.env` (direct API run). Set the local Mongo replica-set URI in `server/.env` when running outside Compose. Keep provider credentials blank unless the integration is intentionally configured. `client/.env` defaults to the local API and disables demo login helpers.
 
 Install dependencies and run in separate terminals:
 
@@ -150,11 +151,11 @@ From `server`, run `npm test`, `npm run lint`, `npm run format:check`, and `npm 
 
 Latest local verification recorded for this review:
 
-- Backend: **107 passed, 0 failed, 0 skipped** (Node test runner, including database integration cases).
+- Backend: **108 passed, 0 failed, 0 skipped** (Node test runner, including database integration cases).
 - Playwright: **4 passed, 0 failed, 0 skipped**, including Super Admin, Mess Owner, Member, and application screenshot capture.
-- Frontend production build: passed; entry JavaScript is **379.23 kB (120.04 kB gzip)**. Prior recorded pre-splitting entry was **1,187.18 kB (309 kB gzip)**.
+- Frontend production build: passed; entry JavaScript is **379.87 kB (120.23 kB gzip)**. Prior recorded pre-splitting entry was **1,187.18 kB (309 kB gzip)**.
 - Backend/frontend lint and formatting: verified in the current review; dependency audits and Docker evidence are detailed in [testing report](docs/TESTING_REPORT.md).
-- GitHub Actions: workflow is configured, but a remote run is not available from this workspace.
+- GitHub Actions: the latest existing remote run had a passing frontend job and a backend formatting failure; six files are now fixed locally, but the current working tree has not been pushed for a new run. See [testing report](docs/TESTING_REPORT.md).
 
 These tests verify the listed workflows and route families; they do not certify every API mutation or external provider delivery. See [testing report](docs/TESTING_REPORT.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
 
@@ -162,20 +163,33 @@ These tests verify the listed workflows and route families; they do not certify 
 
 These screenshots were captured from the local Playwright app using isolated E2E data. They are not production customer data.
 
-| Screen | Preview |
-| --- | --- |
-| Login | ![MessX login](docs/screenshots/application/login.png) |
-| Super Admin dashboard | ![Super Admin dashboard](docs/screenshots/application/super-admin-dashboard.png) |
-| Mess Owner dashboard | ![Mess Owner dashboard](docs/screenshots/application/mess-owner-dashboard.png) |
-| Member dashboard | ![Member dashboard](docs/screenshots/application/member-dashboard.png) |
-| Billing and payments | ![Billing and payments](docs/screenshots/application/billing-payments.png) |
-| Mobile member interface | ![Mobile member interface](docs/screenshots/application/member-mobile.png) |
+### Super Admin Dashboard
 
-Other captures include [member management](docs/screenshots/application/member-management.png), [attendance](docs/screenshots/application/attendance-management.png), [leave](docs/screenshots/application/leave-management.png), and [weekly menu](docs/screenshots/application/weekly-menu.png).
+![Super Admin dashboard](docs/screenshots/application/super-admin-dashboard.png)
+
+### Mess Owner Dashboard
+
+![Mess Owner dashboard](docs/screenshots/application/mess-owner-dashboard.png)
+
+### Member Dashboard
+
+![Member dashboard](docs/screenshots/application/member-dashboard.png)
+
+Additional captures: [login](docs/screenshots/application/login.png), [organization management](docs/screenshots/application/super-admin-organizations.png), [member management](docs/screenshots/application/member-management.png), [billing and payment verification](docs/screenshots/application/billing-payments.png), [attendance](docs/screenshots/application/attendance-management.png), [leave](docs/screenshots/application/leave-management.png), [weekly menu](docs/screenshots/application/weekly-menu.png), and [mobile member interface](docs/screenshots/application/member-mobile.png).
 
 ## AI development experience: CodeZero
 
-CodeZero was used for a read-only architecture review, API validation/security findings and a plan, MongoDB/leave business-logic review, test debugging, and documentation/CI review. The saved screenshots and a clear distinction between CodeZero changes and later Codex fixes are in [CodeZero experience](docs/CODE0_EXPERIENCE.md). No deployment, screenshot, or test result is attributed to CodeZero unless the saved evidence supports it.
+CodeZero assisted the assessment through architecture analysis, validation/security planning, MongoDB workflow analysis, test debugging, and documentation/CI improvements. Five selected activities are summarized below; later Codex work is identified separately in the [detailed activity record](docs/CODE0_EXPERIENCE.md).
+
+| Development Activity                                | CodeZero Assistance                                                               | Verification and Outcome                                                                              | Evidence                                                                                                         |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Application Architecture and Codebase Understanding | Mapped the MERN structure, roles, tenant scope, models, and billing flow.         | Read-only activity; later integration tests verified selected architecture and billing behavior.      | [Screenshots 1](docs/screenshots/codezero/activity-01-01.png), [2](docs/screenshots/codezero/activity-01-02.png) |
+| REST API Security and Validation Improvements       | Identified null-body and non-finite money risks; supplied an implementation plan. | Follow-up Codex changes added guards and regression tests; backend suite now passes 108 tests.        | [Finding](docs/screenshots/codezero/activity-02-01.png), [plan](docs/screenshots/codezero/activity-02-02.png)    |
+| MongoDB Integration and Transaction Reliability     | Found leave approval could persist before billing adjustment completed.           | Follow-up Codex transaction fix is covered by concurrent approval and rollback integration tests.     | [Evidence](docs/screenshots/codezero/activity-03-01.png)                                                         |
+| Automated Testing and Debugging                     | Reported backend test results and investigated a Vite/esbuild access denial.      | Later authorized local run passed all 4 Playwright tests and production build.                        | [Evidence](docs/screenshots/codezero/activity-04-01.png)                                                         |
+| Code Quality, API Documentation and CI Improvements | Corrected OpenAPI details, architecture/testing docs, and CI permissions.         | Local docs formatting, backend tests, frontend build, and E2E passed; no remote CI result is claimed. | [First](docs/screenshots/codezero/activity-05-01.png), [final](docs/screenshots/codezero/activity-05-02.png)     |
+
+Browse the [complete CodeZero screenshot gallery](docs/screenshots/README.md#codezero-evidence) and [full activity record](docs/CODE0_EXPERIENCE.md).
 
 ## Documentation
 
@@ -189,7 +203,7 @@ CodeZero was used for a read-only architecture review, API validation/security f
 
 ## Known limitations
 
-- Remote GitHub Actions and hosted deployment have not been run from this workspace.
+- The current working tree has not been pushed through GitHub Actions; hosted deployment has not been performed.
 - SMTP, WhatsApp, Firebase FCM, and Cloudinary delivery require provider credentials and have not been verified against live providers.
 - The tenant matrix records exact tested routes; exhaustive mutation-level authorization coverage remains open.
 - Rotate the local database credential that was accidentally exposed in an earlier diagnostic before reusing it. Rotation cannot be performed or confirmed from this repository session.

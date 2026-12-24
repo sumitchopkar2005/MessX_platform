@@ -22,6 +22,10 @@ All protected requests send `Authorization: Bearer <JWT>`. Member payment submis
 
 Same member, idempotency key, and payload returns the persisted payment; a different payload under that key returns 409. Approval/rejection transitions only pending payments. Approval transactionally updates invoice paid amount, member advance credit, payment status, and per-mess yearly receipt counter. Repeating the same terminal review is a replay and does not apply money twice.
 
+Leave approval similarly commits the approved status, invoice adjustment or member credit, and adjustment-applied marker within one MongoDB transaction. A concurrent repeat cannot apply the adjustment twice; if a financial write fails, the pending leave remains pending for a safe retry.
+
+Malformed JSON, null/array/primitive JSON request bodies, and invalid/non-finite monetary values return HTTP 400. The API does not return raw database error messages for server failures.
+
 ## Contract and test scope
 
 All route families are represented. Some Super Admin mutation bodies and select provider/integration details remain generic or incomplete: inspect the linked server route modules for exact request fields when an operation is marked with `additionalProperties: true`. The OpenAPI file is parsed and formatted in local checks but is not currently validated by a dedicated OpenAPI schema linter. Executed tenant assertions and known coverage gaps are in [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md); workflow evidence is in [TESTING_REPORT.md](TESTING_REPORT.md).

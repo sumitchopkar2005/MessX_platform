@@ -45,4 +45,12 @@ function escapeHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
-module.exports = { round2, asyncHandler, ApiError, requireFields, finiteNumber, validatePassword, escapeHtml };
+module.exports = {
+  round2,
+  asyncHandler,
+  ApiError,
+  requireFields,
+  finiteNumber,
+  validatePassword,
+  escapeHtml,
+};

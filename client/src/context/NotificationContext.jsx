@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import api, { TOKEN_KEY } from '../lib/api';
+import api, { errorMessage, TOKEN_KEY } from '../lib/api';
 import { connectSocket, getSocket } from '../lib/socket';
 import { useAuth } from './AuthContext';
 
@@ -11,6 +11,7 @@ export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const fetchAll = useCallback(async () => {
@@ -20,8 +21,9 @@ export function NotificationProvider({ children }) {
       const { data } = await api.get('/notifications');
       setNotifications(data.notifications || []);
       setUnread((data.notifications || []).filter((n) => !n.readAt).length);
-    } catch {
-      /* handled by caller */
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load notifications. Try again.'));
     } finally {
       setLoading(false);
     }
@@ -32,8 +34,8 @@ export function NotificationProvider({ children }) {
     try {
       const { data } = await api.get('/notifications/unread-count');
       setUnread(data.count || 0);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setError(errorMessage(err, 'Could not refresh notification count.'));
     }
   }, [user]);
 
@@ -41,6 +43,7 @@ export function NotificationProvider({ children }) {
     if (!user) {
       setNotifications([]);
       setUnread(0);
+      setError('');
       return undefined;
     }
     fetchUnread();
@@ -66,30 +69,44 @@ export function NotificationProvider({ children }) {
     };
   }, [user, fetchUnread]);
 
-  const markRead = useCallback(async (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n._id === id ? { ...n, readAt: new Date().toISOString() } : n))
-    );
-    setUnread((count) => Math.max(0, count - 1));
-    try {
-      await api.patch(`/notifications/${id}/read`);
-    } catch {
-      /* revert silently on next fetch */
-    }
-  }, []);
+  const markRead = useCallback(
+    async (id) => {
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === id ? { ...n, readAt: new Date().toISOString() } : n))
+      );
+      setUnread((count) => Math.max(0, count - 1));
+      try {
+        await api.patch(`/notifications/${id}/read`);
+      } catch (err) {
+        toast.error(errorMessage(err, 'Could not mark notification as read'));
+        fetchAll();
+      }
+    },
+    [fetchAll]
+  );
 
   const markAllRead = useCallback(async () => {
-    await api.post('/notifications/read-all');
-    setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
-    setUnread(0);
+    try {
+      await api.post('/notifications/read-all');
+      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
+      setUnread(0);
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err, 'Could not mark notifications as read.'));
+      toast.error(errorMessage(err, 'Could not mark notifications as read'));
+    }
   }, []);
 
   const remove = useCallback(
     async (id) => {
       const target = notifications.find((n) => n._id === id);
-      await api.delete(`/notifications/${id}`);
-      setNotifications((prev) => prev.filter((n) => n._id !== id));
-      if (target && !target.readAt) setUnread((count) => Math.max(0, count - 1));
+      try {
+        await api.delete(`/notifications/${id}`);
+        setNotifications((prev) => prev.filter((n) => n._id !== id));
+        if (target && !target.readAt) setUnread((count) => Math.max(0, count - 1));
+      } catch (err) {
+        toast.error(errorMessage(err, 'Could not delete notification'));
+      }
     },
     [notifications]
   );
@@ -99,6 +116,7 @@ export function NotificationProvider({ children }) {
       notifications,
       unread,
       loading,
+      error,
       drawerOpen,
       setDrawerOpen,
       fetchAll,
@@ -107,7 +125,7 @@ export function NotificationProvider({ children }) {
       markAllRead,
       remove,
     }),
-    [notifications, unread, loading, drawerOpen, fetchAll, fetchUnread, markRead, markAllRead, remove]
+    [notifications, unread, loading, error, drawerOpen, fetchAll, fetchUnread, markRead, markAllRead, remove]
   );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;

@@ -146,7 +146,10 @@ router.post(
         maxMembers: numericInput(req.body.limits?.maxMembers, 'Member limit', { min: 0, defaultValue: 500 }),
         maxMesses: numericInput(req.body.limits?.maxMesses, 'Mess limit', { min: 0, defaultValue: 1 }),
         maxPlans: numericInput(req.body.limits?.maxPlans, 'Plan limit', { min: 0, defaultValue: 10 }),
-        maxStorageGb: numericInput(req.body.limits?.maxStorageGb, 'Storage limit', { min: 0, defaultValue: 5 }),
+        maxStorageGb: numericInput(req.body.limits?.maxStorageGb, 'Storage limit', {
+          min: 0,
+          defaultValue: 5,
+        }),
       },
       isActive: req.body.isActive !== false,
       isDefault: Boolean(req.body.isDefault),
@@ -184,10 +187,12 @@ router.put(
       plan.code = code;
     }
     if (body.description !== undefined) plan.description = body.description;
-    if (body.monthlyPrice !== undefined) plan.monthlyPrice = numericInput(body.monthlyPrice, 'Monthly price', { min: 0 });
+    if (body.monthlyPrice !== undefined)
+      plan.monthlyPrice = numericInput(body.monthlyPrice, 'Monthly price', { min: 0 });
     if (body.quarterlyPrice !== undefined)
       plan.quarterlyPrice = numericInput(body.quarterlyPrice, 'Quarterly price', { min: 0 });
-    if (body.yearlyPrice !== undefined) plan.yearlyPrice = numericInput(body.yearlyPrice, 'Yearly price', { min: 0 });
+    if (body.yearlyPrice !== undefined)
+      plan.yearlyPrice = numericInput(body.yearlyPrice, 'Yearly price', { min: 0 });
     if (body.trialDays !== undefined)
       plan.trialDays = numericInput(body.trialDays, 'Trial days', { min: 0, max: 365 });
     if (body.discountPercent !== undefined) {
@@ -315,13 +320,13 @@ router.post(
       throw new ApiError(400, 'The mess does not belong to this owner');
 
     const cycle = normalizeCycle(req.body.billingCycle);
-    const trialDays = Math.max(0, Number(req.body.trialDays) || 0);
+    const trialDays = numericInput(req.body.trialDays, 'Trial days', { min: 0, max: 365 });
     const isTrial = req.body.status === 'trialing' || trialDays > 0;
     const start = new Date();
     const end = isTrial
       ? new Date(start.getTime() + (trialDays || plan.trialDays || 14) * 86400000)
       : periodFor(cycle, start);
-    const price = Math.max(0, Number(req.body.price ?? planPrice(plan, cycle)) || 0);
+    const price = numericInput(req.body.price ?? planPrice(plan, cycle), 'Price', { min: 0 });
 
     await PlatformSubscription.updateMany(
       { mess: mess._id, status: { $in: ['active', 'trialing', 'past_due', 'pending'] } },
@@ -341,7 +346,7 @@ router.post(
       status: isTrial ? 'trialing' : req.body.status === 'pending' ? 'pending' : 'active',
       billingCycle: cycle,
       price,
-      discount: Math.max(0, Number(req.body.discount) || 0),
+      discount: numericInput(req.body.discount, 'Discount', { min: 0 }),
       currency: plan.currency,
       startedAt: start,
       currentPeriodStart: start,
@@ -414,7 +419,7 @@ router.put(
         subscription.price = planPrice(plan, body.billingCycle || subscription.billingCycle);
     }
     if (body.billingCycle !== undefined) subscription.billingCycle = normalizeCycle(body.billingCycle);
-    if (body.price !== undefined) subscription.price = Math.max(0, Number(body.price) || 0);
+    if (body.price !== undefined) subscription.price = numericInput(body.price, 'Price', { min: 0 });
     if (body.status !== undefined) {
       if (!['trialing', 'active', 'past_due', 'expired', 'cancelled', 'pending'].includes(body.status)) {
         throw new ApiError(400, 'Invalid subscription status');
@@ -473,7 +478,7 @@ router.post(
         ? new Date(subscription.currentPeriodEnd)
         : new Date();
     const end = periodFor(cycle, start);
-    const amount = Math.max(0, Number(req.body.amount ?? planPrice(subscription.plan, cycle)) || 0);
+    const amount = numericInput(req.body.amount ?? planPrice(subscription.plan, cycle), 'Amount', { min: 0 });
     const status = req.body.status === 'pending' ? 'pending' : 'success';
 
     subscription.status = 'active';
@@ -741,7 +746,10 @@ router.patch(
       payment.status = req.body.status;
       if (req.body.status === 'refunded') {
         payment.refundedAt = new Date();
-        payment.refundedAmount = Math.max(0, Number(req.body.refundedAmount ?? payment.amount) || 0);
+        payment.refundedAmount = numericInput(req.body.refundedAmount ?? payment.amount, 'Refunded amount', {
+          min: 0,
+          max: payment.amount,
+        });
       }
     }
     if (req.body.notes !== undefined) payment.notes = req.body.notes;

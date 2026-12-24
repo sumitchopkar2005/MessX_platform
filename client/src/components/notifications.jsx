@@ -129,8 +129,17 @@ export function NotificationBell({ dark = false }) {
 }
 
 export function NotificationDrawer() {
-  const { drawerOpen, setDrawerOpen, notifications, fetchAll, loading, markRead, markAllRead, unread } =
-    useNotifications();
+  const {
+    drawerOpen,
+    setDrawerOpen,
+    notifications,
+    fetchAll,
+    loading,
+    error,
+    markRead,
+    markAllRead,
+    unread,
+  } = useNotifications();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -163,6 +172,14 @@ export function NotificationDrawer() {
         </div>
       }
     >
+      {error && (
+        <div
+          role="alert"
+          className="mx-4 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          {error}
+        </div>
+      )}
       {loading && !notifications.length ? (
         <div className="flex justify-center py-16">
           <Spinner />
@@ -221,7 +238,8 @@ export function NotificationDrawer() {
 }
 
 export function NotificationHistory() {
-  const { notifications, fetchAll, loading, markRead, markAllRead, remove, unread } = useNotifications();
+  const { notifications, fetchAll, loading, error, markRead, markAllRead, remove, unread } =
+    useNotifications();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -244,6 +262,11 @@ export function NotificationHistory() {
           Mark all read
         </button>
       </div>
+      {error && (
+        <div role="alert" className="px-5 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
       {loading && !notifications.length ? (
         <div className="flex justify-center py-16">
           <Spinner />

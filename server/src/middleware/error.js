@@ -6,7 +6,10 @@ function notFound(req, res) {
 
 function errorHandler(err, req, res, next) {
   let status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
-  let message = err.type === 'entity.parse.failed' ? 'Malformed JSON request body' : err.message || 'Something went wrong';
+  let message =
+    err.type === 'entity.parse.failed'
+      ? 'Malformed JSON request body'
+      : err.message || 'Something went wrong';
 
   if (message === 'Origin not allowed by CORS') status = 403;
 

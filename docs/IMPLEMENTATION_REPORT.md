@@ -1,39 +1,29 @@
 # Implementation report
 
-## Completed and verified
+## Completed implementation
 
-- Payment submission idempotency uses a member-scoped unique partial index, request fingerprint, replay response, and 409 on changed-payload key reuse.
-- Payment review applies a pending-only transition inside a MongoDB transaction. Invoice paid amount/status, advance credit, payment status, receipt sequence, and receipt number commit together. Integration tests confirmed same-payment concurrent review is applied once, separate approvals receive unique receipts, and a failed review rolls back.
-- Protected payment, invoice, attendance, leave, menu, complaint, member, plan, invitation, announcement, expense, support, and notification scopes have disposable two-tenant assertions. The precise coverage and remaining matrix are in [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md).
-- Socket.IO reloads active DB user and role state on authenticated handshakes. File uploads validate signatures. Password length and centralized error handling are tightened.
-- Dependency review found Multer 2.0.x still had high advisories. Multer was moved to patched 2.5.x; both package trees now report zero vulnerabilities.
-- The Compose Mongo initializer shell invocation was fixed after runtime evidence showed it launched mongosh without forwarding its URI. Docker build/start now succeeds.
-- React routes are lazy loaded. Production entry chunk is 379.23 kB (120.04 kB gzip), down from recorded 1,187.18 kB (309 kB gzip), about 68% smaller.
-- Added field-level OpenAPI contracts for primary flows and role scope, an explicit tenant test matrix, and CI steps for backend integration tests, docs formatting, dependency audit, frontend build, and Playwright.
+- **Billing consistency:** Payment submissions are idempotent by member and key. Approval atomically updates payment status, invoice paid amount/status, advance credit, and unique receipt sequence. Invoice adjustments and waivers update related credit balances transactionally. Leave approval now shares a MongoDB transaction with its invoice adjustment or credit; an adjustment failure rolls the leave status back. Repeated concurrent approval does not apply a credit twice.
+- **Validation and errors:** Malformed JSON receives HTTP 400 with a safe message. Null, array, and primitive request bodies receive HTTP 400. Finite-number validation rejects NaN, Infinity, and invalid negative amounts in payment, expense, owner plan, and Super Admin platform billing inputs.
+- **Authorization:** Protected route families use role checks and tenant-scoped ownership conditions. Two-tenant integration assertions cover the families listed in [TENANT_ISOLATION_MATRIX.md](TENANT_ISOLATION_MATRIX.md); untested ID mutation and provider callback cases remain explicit limitations.
+- **Security:** Socket.IO authenticates against current database user and role state. Uploads validate file signatures. Error responses/logs omit raw database errors and credentials. Demo seed and demo login helpers are restricted to explicit isolated demo configuration.
+- **Frontend and delivery:** React routes are lazy loaded. Notification fetch failures now show an error state; read/delete failures show a toast and refresh/recover the visible state. The production entry chunk is 379.87 kB (120.23 kB gzip), compared with recorded pre-splitting 1,187.18 kB (309 kB gzip). Docker Compose configures a local MongoDB replica set and health checks. GitHub Actions has read-only content permissions and installs backend dependencies in the frontend E2E job.
+- **Documentation/evidence:** OpenAPI, architecture, tenant matrix, API guide, CodeZero record, reports, deployment notes, interview guide, and actual isolated Playwright screenshots are present.
 
-## Executed evidence
+## Latest local verification
 
-- Backend clean install on Node 24.12.0: passed.
-- Backend tests: **94 passed, 0 failed, 0 skipped** (includes disposable MongoMemoryReplSet integration tests, same-invoice payment and invoice-generation concurrency, invoice adjustment/waiver, leave-credit idempotency, and redacted-error regression coverage).
-- Backend lint, formatting check, and dependency audit: passed; zero advisories.
-- Frontend clean install on Node 24.12.0: passed.
-- Frontend lint, formatting check, production build, and dependency audit: passed; zero advisories.
-- Playwright: **3 passed, 0 failed, 0 skipped** on Node 24.12.0.
-- Backend and frontend Docker images built. MongoDB, API, and client services started; Mongo and API health checks passed, and the client-proxied API readiness endpoint returned database ready.
-- Compose configuration and OpenAPI YAML parsing: passed.
-- GitHub Actions was not remotely run because GitHub CLI (`gh`) is not installed in this workspace.
-- Frontend CI now installs `server` dependencies inside the frontend E2E job before Playwright starts its API fixture; the previous `Cannot find module 'mongoose'` failure is covered by the updated workflow.
+- Backend automated suite: **108 passed, 0 failed, 0 skipped**. It includes unit/HTTP tests and disposable MongoMemoryReplSet integration tests across two tenants.
+- Playwright: **4 passed, 0 failed, 0 skipped**, including Super Admin, Mess Owner, Member workflows and screenshot capture.
+- Frontend production build: passed after an elevated authorized local run; Vite transformed 2,158 modules and emitted the lazy route chunks.
+- Backend and frontend lint/format, dependency audit, Docker runtime, and link checks are recorded in [TESTING_REPORT.md](TESTING_REPORT.md).
 
-See [TESTING_REPORT.md](TESTING_REPORT.md) for the exact workflows and evidence boundary.
+## Remaining limitations
 
-## Remaining work
+1. Complete route-by-route cross-tenant mutation coverage, including every Super Admin and provider callback edge case, is not proven by the current matrix.
+2. OpenAPI has route-family coverage, but some Super Admin and provider request bodies still use generic schemas.
+3. No remote GitHub Actions run or production deployment was performed from this workspace.
+4. SMTP, WhatsApp, Firebase FCM, and Cloudinary live delivery require provider credentials and were not tested.
+5. The previously exposed local database credential still requires manual rotation by the account owner; this work cannot be confirmed from the repository.
 
-1. OpenAPI now includes the billing adjustment, waiver, leave review, and Super Admin route families. Complete field-level schemas remain for upload, webhook, some notification/tenant routes, and generic Super Admin mutation payloads.
-2. Regression checks now include cross-tenant invoice adjustment and waiver. Full route-by-route cross-tenant mutation coverage remains outstanding for uploads, webhook behavior, and several non-financial ID mutations.
-3. Run the updated workflow on GitHub after authenticated repository access is available.
-4. Test configured external integrations and production deployment in their target environments.
-5. Rotate the local database credential exposed in an earlier diagnostic error; it was not used for testing.
+## Assessment
 
-## Provisional assessment
-
-**78/100 provisional self-assessment, not an official Frigga Cloud score.** The repository does not include the official rubric or category weights, so this estimate is not reproducible against an authoritative scoring sheet. The improvement reflects verified database concurrency and rollback, three-panel browser workflows, Node 24 checks, clean installs, and container startup. The uncompleted API/security matrix, remote CI, and production/provider verification remain deductions.
+The rubric-based estimate and evidence are in [FINAL_SUBMISSION_REPORT.md](FINAL_SUBMISSION_REPORT.md). Independent understanding remains for the candidate to demonstrate during interview; see [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md).

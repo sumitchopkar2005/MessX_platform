@@ -37,6 +37,7 @@ let server;
 let baseUrl;
 let orgA;
 let orgB;
+let superAdmin;
 
 async function request(path, { user, method = 'GET', body, headers = {} } = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -101,6 +102,12 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   orgA = await createOrg('Alpha');
   orgB = await createOrg('Beta');
+  superAdmin = await User.create({
+    name: 'Integration Super Admin',
+    email: 'integration-admin@example.test',
+    password: 'IntegrationPassword123',
+    role: 'superadmin',
+  });
 });
 
 after(async () => {
@@ -174,6 +181,21 @@ test('payment, plan and expense endpoints reject non-finite monetary input', asy
   assert.equal(payment.status, 400);
   assert.equal(plan.status, 400);
   assert.equal(expense.status, 400);
+});
+
+test('Super Admin platform billing rejects non-finite prices and payment amounts', async () => {
+  const plan = await request('/api/admin/platform-plans', {
+    user: superAdmin,
+    method: 'POST',
+    body: { name: 'Invalid platform plan', monthlyPrice: 'Infinity' },
+  });
+  const platformPayment = await request('/api/admin/platform-payments', {
+    user: superAdmin,
+    method: 'POST',
+    body: { ownerId: orgA.owner._id, amount: 'NaN', status: 'success', method: 'manual' },
+  });
+  assert.equal(plan.status, 400);
+  assert.equal(platformPayment.status, 400);
 });
 
 test('concurrent approvals atomically update invoices, credit, and unique receipt sequence', async () => {
@@ -383,7 +405,11 @@ test('failed leave credit adjustment rolls back the approval state', async () =>
     role: 'member',
     mess: orgB.mess._id,
   });
-  const rollbackPlan = await Plan.create({ mess: orgB.mess._id, name: 'Rollback billing plan', monthlyFee: 750 });
+  const rollbackPlan = await Plan.create({
+    mess: orgB.mess._id,
+    name: 'Rollback billing plan',
+    monthlyFee: 750,
+  });
   await User.updateOne({ _id: rollbackMember._id }, { $set: { plan: rollbackPlan._id } });
   await Mess.updateOne(
     { _id: orgB.mess._id },

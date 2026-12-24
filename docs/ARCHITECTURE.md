@@ -14,7 +14,7 @@ Express app (src/app.js) ── HTTP and Socket.IO startup (src/index.js)
 
 `server/src/app.js` assembles middleware, health checks, and route modules. `server/src/index.js` connects MongoDB, starts schedulers, configures the Socket.IO JWT handshake, and owns server lifecycle. Authentication reads the current user from MongoDB and applies tenant status checks. Owner-facing data routes generally scope queries by `req.user.mess`; member routes scope to the authenticated member.
 
-The PWA precaches its application shell and caches uploaded media. API responses are excluded from Cache Storage because they may contain authenticated tenant data. The service worker removes the legacy `messx-api` cache during activation. Payment review relies on MongoDB transactions, and the Compose database is configured as a single-node replica set for local development.
+The PWA precaches its application shell and caches uploaded media. API responses are excluded from Cache Storage because they may contain authenticated tenant data. The service worker removes the legacy `messx-api` cache during activation. Payment review and leave approval with invoice/credit adjustments rely on MongoDB transactions, and the Compose database is configured as a single-node replica set for local development.
 
 ## Main route groups
 
