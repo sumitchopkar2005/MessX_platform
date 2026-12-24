@@ -16,7 +16,7 @@ const {
   nextPlatformInvoiceNumber,
   platformSettings,
 } = require('../../services/platform');
-const { lastMonths, monthKey, monthLabel, monthRange } = require('../../utils/dates');
+const { lastMonths, monthKey, monthLabel } = require('../../utils/dates');
 
 const router = express.Router();
 
@@ -58,7 +58,14 @@ router.get(
       PlatformPlan.find().sort({ sortOrder: 1, monthlyPrice: 1 }).lean(),
       PlatformSubscription.aggregate([
         { $match: { status: { $in: ['active', 'trialing'] } } },
-        { $group: { _id: '$plan', count: { $sum: 1 }, mrr: { $sum: '$price' }, cycle: { $first: '$billingCycle' } } },
+        {
+          $group: {
+            _id: '$plan',
+            count: { $sum: 1 },
+            mrr: { $sum: '$price' },
+            cycle: { $first: '$billingCycle' },
+          },
+        },
       ]),
       PlatformPayment.aggregate([
         { $match: { status: 'success' } },
@@ -99,9 +106,18 @@ router.get(
 router.post(
   '/platform-plans',
   asyncHandler(async (req, res) => {
-    const { name, code, description = '', monthlyPrice, quarterlyPrice, yearlyPrice, trialDays, discountPercent } =
-      req.body;
-    if (!name || monthlyPrice === undefined) throw new ApiError(400, 'Plan name and monthly price are required');
+    const {
+      name,
+      code,
+      description = '',
+      monthlyPrice,
+      quarterlyPrice,
+      yearlyPrice,
+      trialDays,
+      discountPercent,
+    } = req.body;
+    if (!name || monthlyPrice === undefined)
+      throw new ApiError(400, 'Plan name and monthly price are required');
     const normalizedCode = String(code || name)
       .toLowerCase()
       .trim()
@@ -155,16 +171,21 @@ router.put(
 
     if (body.name !== undefined) plan.name = body.name;
     if (body.code !== undefined) {
-      const code = String(body.code).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+      const code = String(body.code)
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-');
       const duplicate = await PlatformPlan.findOne({ code, _id: { $ne: plan._id } });
       if (duplicate) throw new ApiError(409, 'A plan with this code already exists');
       plan.code = code;
     }
     if (body.description !== undefined) plan.description = body.description;
     if (body.monthlyPrice !== undefined) plan.monthlyPrice = Math.max(0, Number(body.monthlyPrice) || 0);
-    if (body.quarterlyPrice !== undefined) plan.quarterlyPrice = Math.max(0, Number(body.quarterlyPrice) || 0);
+    if (body.quarterlyPrice !== undefined)
+      plan.quarterlyPrice = Math.max(0, Number(body.quarterlyPrice) || 0);
     if (body.yearlyPrice !== undefined) plan.yearlyPrice = Math.max(0, Number(body.yearlyPrice) || 0);
-    if (body.trialDays !== undefined) plan.trialDays = Math.min(365, Math.max(0, Number(body.trialDays) || 0));
+    if (body.trialDays !== undefined)
+      plan.trialDays = Math.min(365, Math.max(0, Number(body.trialDays) || 0));
     if (body.discountPercent !== undefined) {
       plan.discountPercent = Math.min(100, Math.max(0, Number(body.discountPercent) || 0));
     }
@@ -201,7 +222,8 @@ router.delete(
       plan: plan._id,
       status: { $in: ['active', 'trialing', 'past_due', 'pending'] },
     });
-    if (active) throw new ApiError(409, `This plan has ${active} active subscription(s). Deactivate it instead.`);
+    if (active)
+      throw new ApiError(409, `This plan has ${active} active subscription(s). Deactivate it instead.`);
     await plan.deleteOne();
     markAudit(res, {
       action: 'platform_plan.delete',
@@ -284,18 +306,27 @@ router.post(
     if (messId && mongoose.isValidObjectId(messId)) mess = await Mess.findById(messId);
     if (!mess && owner.mess) mess = await Mess.findById(owner.mess);
     if (!mess) throw new ApiError(400, 'This owner has no mess to attach a subscription to');
-    if (String(mess.owner) !== String(owner._id)) throw new ApiError(400, 'The mess does not belong to this owner');
+    if (String(mess.owner) !== String(owner._id))
+      throw new ApiError(400, 'The mess does not belong to this owner');
 
     const cycle = normalizeCycle(req.body.billingCycle);
     const trialDays = Math.max(0, Number(req.body.trialDays) || 0);
     const isTrial = req.body.status === 'trialing' || trialDays > 0;
     const start = new Date();
-    const end = isTrial ? new Date(start.getTime() + (trialDays || plan.trialDays || 14) * 86400000) : periodFor(cycle, start);
+    const end = isTrial
+      ? new Date(start.getTime() + (trialDays || plan.trialDays || 14) * 86400000)
+      : periodFor(cycle, start);
     const price = Math.max(0, Number(req.body.price ?? planPrice(plan, cycle)) || 0);
 
     await PlatformSubscription.updateMany(
       { mess: mess._id, status: { $in: ['active', 'trialing', 'past_due', 'pending'] } },
-      { $set: { status: 'cancelled', cancelledAt: new Date(), notes: 'Replaced by a new platform subscription' } }
+      {
+        $set: {
+          status: 'cancelled',
+          cancelledAt: new Date(),
+          notes: 'Replaced by a new platform subscription',
+        },
+      }
     );
 
     const subscription = await PlatformSubscription.create({
@@ -374,7 +405,8 @@ router.put(
       const plan = await PlatformPlan.findById(body.planId);
       if (!plan) throw new ApiError(404, 'Plan not found');
       subscription.plan = plan._id;
-      if (body.price === undefined) subscription.price = planPrice(plan, body.billingCycle || subscription.billingCycle);
+      if (body.price === undefined)
+        subscription.price = planPrice(plan, body.billingCycle || subscription.billingCycle);
     }
     if (body.billingCycle !== undefined) subscription.billingCycle = normalizeCycle(body.billingCycle);
     if (body.price !== undefined) subscription.price = Math.max(0, Number(body.price) || 0);
@@ -405,7 +437,11 @@ router.put(
       action: 'platform_subscription.update',
       targetType: 'PlatformSubscription',
       targetId: subscription._id,
-      metadata: { status: subscription.status, plan: subscription.plan?._id, cycle: subscription.billingCycle },
+      metadata: {
+        status: subscription.status,
+        plan: subscription.plan?._id,
+        cycle: subscription.billingCycle,
+      },
     });
 
     const populated = await PlatformSubscription.findById(subscription._id)
@@ -427,7 +463,10 @@ router.post(
     if (!subscription) throw new ApiError(404, 'Subscription not found');
     if (!subscription.plan) throw new ApiError(400, 'Subscription has no plan');
     const cycle = normalizeCycle(req.body.billingCycle || subscription.billingCycle);
-    const start = new Date(subscription.currentPeriodEnd) > new Date() ? new Date(subscription.currentPeriodEnd) : new Date();
+    const start =
+      new Date(subscription.currentPeriodEnd) > new Date()
+        ? new Date(subscription.currentPeriodEnd)
+        : new Date();
     const end = periodFor(cycle, start);
     const amount = Math.max(0, Number(req.body.amount ?? planPrice(subscription.plan, cycle)) || 0);
     const status = req.body.status === 'pending' ? 'pending' : 'success';
@@ -501,7 +540,10 @@ router.post(
     subscription.status = 'cancelled';
     subscription.cancelledAt = new Date();
     subscription.autoRenew = false;
-    subscription.notes = String(req.body.reason || subscription.notes || 'Cancelled by platform admin').slice(0, 500);
+    subscription.notes = String(req.body.reason || subscription.notes || 'Cancelled by platform admin').slice(
+      0,
+      500
+    );
     await subscription.save();
 
     if (subscription.owner) {
@@ -599,7 +641,9 @@ router.get(
         .sort({ paidAt: -1 })
         .skip(skip)
         .limit(limit),
-      PlatformPayment.aggregate([{ $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$amount' } } }]),
+      PlatformPayment.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$amount' } } },
+      ]),
     ]);
 
     res.json({
@@ -617,12 +661,14 @@ router.post(
   asyncHandler(async (req, res) => {
     const { ownerId, subscriptionId, amount, status = 'success', method = 'manual' } = req.body;
     if (!mongoose.isValidObjectId(ownerId)) throw new ApiError(400, 'Valid owner is required');
-    if (!['success', 'pending', 'failed', 'refunded'].includes(status)) throw new ApiError(400, 'Invalid payment status');
+    if (!['success', 'pending', 'failed', 'refunded'].includes(status))
+      throw new ApiError(400, 'Invalid payment status');
     if (!['manual', 'upi', 'bank', 'card', 'netbanking', 'gateway', 'other'].includes(method)) {
       throw new ApiError(400, 'Invalid payment method');
     }
     const numericAmount = Number(amount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) throw new ApiError(400, 'Amount must be greater than zero');
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0)
+      throw new ApiError(400, 'Amount must be greater than zero');
 
     const owner = await User.findOne({ _id: ownerId, role: 'owner' });
     if (!owner) throw new ApiError(404, 'Owner not found');
@@ -668,7 +714,9 @@ router.post(
       metadata: { invoiceNumber, amount: numericAmount, status, owner: owner.email },
     });
 
-    const populated = await PlatformPayment.findById(payment._id).populate('owner', 'name email').populate('mess', 'name');
+    const populated = await PlatformPayment.findById(payment._id)
+      .populate('owner', 'name email')
+      .populate('mess', 'name');
     res.status(201).json({ payment: populated });
   })
 );
@@ -742,7 +790,9 @@ router.get(
       { $sort: { _id: 1 } },
     ]);
     const [statusRows, methodRows, topOwnerRows] = await Promise.all([
-      PlatformPayment.aggregate([{ $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$amount' } } }]),
+      PlatformPayment.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$amount' } } },
+      ]),
       PlatformPayment.aggregate([
         { $match: { status: 'success' } },
         { $group: { _id: '$method', count: { $sum: 1 }, amount: { $sum: '$amount' } } },
@@ -770,7 +820,9 @@ router.get(
 
     const quarters = [];
     const now = new Date();
-    const currentQuarterStart = new Date(Date.UTC(now.getUTCFullYear(), Math.floor(now.getUTCMonth() / 3) * 3, 1));
+    const currentQuarterStart = new Date(
+      Date.UTC(now.getUTCFullYear(), Math.floor(now.getUTCMonth() / 3) * 3, 1)
+    );
     for (let i = 7; i >= 0; i -= 1) {
       const date = new Date(
         Date.UTC(currentQuarterStart.getUTCFullYear(), currentQuarterStart.getUTCMonth() - i * 3, 1)
@@ -794,9 +846,17 @@ router.get(
       years.push({
         key: String(year),
         label: String(year),
-        platform: round2(Object.entries(platform).reduce((sum, [key, value]) => sum + (key.startsWith(prefix) ? value : 0), 0)),
+        platform: round2(
+          Object.entries(platform).reduce(
+            (sum, [key, value]) => sum + (key.startsWith(prefix) ? value : 0),
+            0
+          )
+        ),
         collections: round2(
-          Object.entries(collections).reduce((sum, [key, value]) => sum + (key.startsWith(prefix) ? value : 0), 0)
+          Object.entries(collections).reduce(
+            (sum, [key, value]) => sum + (key.startsWith(prefix) ? value : 0),
+            0
+          )
         ),
       });
     }
@@ -814,7 +874,10 @@ router.get(
         totalCollections: round2(Object.values(collections).reduce((sum, value) => sum + value, 0)),
         thisMonth: platform[currentMonth] || 0,
         thisYear: round2(
-          Object.entries(platform).reduce((sum, [key, value]) => sum + (key.startsWith(currentYear) ? value : 0), 0)
+          Object.entries(platform).reduce(
+            (sum, [key, value]) => sum + (key.startsWith(currentYear) ? value : 0),
+            0
+          )
         ),
         pending: status.pending?.amount || 0,
         failed: status.failed?.amount || 0,

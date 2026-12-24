@@ -1,6 +1,6 @@
 const express = require('express');
 const { protect } = require('../middleware/auth');
-const { upload } = require('../middleware/upload');
+const { upload, verifyFileSignature } = require('../middleware/upload');
 const { asyncHandler, ApiError } = require('../utils/helpers');
 const cloudinary = require('../services/cloudinary');
 
@@ -10,6 +10,7 @@ router.post(
   '/',
   protect,
   upload.single('file'),
+  verifyFileSignature,
   asyncHandler(async (req, res) => {
     if (!req.file) throw new ApiError(400, 'No file uploaded');
     const result = await cloudinary.uploadFile(req.file);

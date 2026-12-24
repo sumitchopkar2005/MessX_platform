@@ -119,12 +119,15 @@ router.post(
     }
     const channels = cleanChannels(req.body.channels?.length ? req.body.channels : ['inapp', 'email']);
     if (!channels.length) throw new ApiError(400, 'Choose at least one delivery channel');
-    if (!['announcement', 'maintenance', 'billing', 'update'].includes(type)) throw new ApiError(400, 'Invalid campaign type');
+    if (!['announcement', 'maintenance', 'billing', 'update'].includes(type))
+      throw new ApiError(400, 'Invalid campaign type');
     if (!AUDIENCES.includes(audience)) throw new ApiError(400, 'Invalid audience');
 
     let messes = [];
     if (audience === 'selected_messes') {
-      messes = (Array.isArray(req.body.messes) ? req.body.messes : []).filter((id) => mongoose.isValidObjectId(id));
+      messes = (Array.isArray(req.body.messes) ? req.body.messes : []).filter((id) =>
+        mongoose.isValidObjectId(id)
+      );
       if (!messes.length) throw new ApiError(400, 'Select at least one mess for this audience');
     }
 
@@ -155,7 +158,9 @@ router.post(
     });
 
     const fresh = await PlatformCampaign.findById(campaign._id).populate('createdBy', 'name');
-    res.status(201).json({ campaign: fresh, message: fresh.status === 'sent' ? 'Campaign sent' : 'Campaign saved' });
+    res
+      .status(201)
+      .json({ campaign: fresh, message: fresh.status === 'sent' ? 'Campaign sent' : 'Campaign saved' });
   })
 );
 
@@ -174,12 +179,15 @@ router.put(
     if (body.type !== undefined) campaign.type = body.type;
     if (body.audience !== undefined) campaign.audience = body.audience;
     if (body.messes !== undefined) {
-      campaign.messes = (Array.isArray(body.messes) ? body.messes : []).filter((id) => mongoose.isValidObjectId(id));
+      campaign.messes = (Array.isArray(body.messes) ? body.messes : []).filter((id) =>
+        mongoose.isValidObjectId(id)
+      );
     }
     if (body.channels !== undefined) campaign.channels = cleanChannels(body.channels);
     if (body.scheduledAt !== undefined) {
       campaign.scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
-      campaign.status = campaign.scheduledAt && new Date(campaign.scheduledAt) > new Date() ? 'scheduled' : 'draft';
+      campaign.status =
+        campaign.scheduledAt && new Date(campaign.scheduledAt) > new Date() ? 'scheduled' : 'draft';
     }
     if (!campaign.title || !campaign.body) throw new ApiError(400, 'Title and message body are required');
     if (!campaign.channels.length) throw new ApiError(400, 'Choose at least one delivery channel');

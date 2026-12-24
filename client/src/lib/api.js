@@ -24,7 +24,8 @@ api.interceptors.response.use(
 
 export function errorMessage(err, fallback = 'Something went wrong. Please try again.') {
   if (!err) return fallback;
-  if (err.code === 'ERR_NETWORK') return 'Cannot reach the MessX server. Check your connection and try again.';
+  if (err.code === 'ERR_NETWORK')
+    return 'Cannot reach the MessX server. Check your connection and try again.';
   return err.response?.data?.message || err.message || fallback;
 }
 

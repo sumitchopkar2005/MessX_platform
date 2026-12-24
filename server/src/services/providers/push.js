@@ -47,7 +47,10 @@ async function sendPush({ tokens, title, body, url, data }) {
     const res = await messaging.sendEachForMulticast({
       tokens: valid,
       notification: { title, body },
-      data: { url: url || '/', ...(data ? Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])) : {}) },
+      data: {
+        url: url || '/',
+        ...(data ? Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])) : {}),
+      },
       webpush: {
         notification: { title, body, icon: '/icons/icon-192.png' },
         fcmOptions: { link: url || '/' },

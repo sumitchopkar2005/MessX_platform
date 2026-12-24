@@ -11,7 +11,9 @@ router.use(protect);
 router.get(
   '/',
   asyncHandler(async (req, res) => {
-    const announcements = await Announcement.find({ mess: req.user.mess }).sort('-pinned -createdAt').limit(200);
+    const announcements = await Announcement.find({ mess: req.user.mess })
+      .sort('-pinned -createdAt')
+      .limit(200);
     res.json({ announcements });
   })
 );

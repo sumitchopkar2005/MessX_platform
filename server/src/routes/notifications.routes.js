@@ -33,7 +33,7 @@ router.patch(
     const notification = await Notification.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       { $set: { readAt: new Date(), 'channels.inapp.status': 'sent' } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!notification) throw new ApiError(404, 'Notification not found');
     res.json({ notification });
@@ -89,9 +89,10 @@ router.put(
 router.post(
   '/test',
   asyncHandler(async (req, res) => {
-    const requested = Array.isArray(req.body.channels) && req.body.channels.length
-      ? req.body.channels.filter((c) => ['inapp', 'email', 'whatsapp', 'push'].includes(c))
-      : ['inapp', 'push', 'email', 'whatsapp'];
+    const requested =
+      Array.isArray(req.body.channels) && req.body.channels.length
+        ? req.body.channels.filter((c) => ['inapp', 'email', 'whatsapp', 'push'].includes(c))
+        : ['inapp', 'push', 'email', 'whatsapp'];
     const notification = await notify({
       user: req.user,
       messId: req.user.mess,

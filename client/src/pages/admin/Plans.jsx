@@ -82,7 +82,8 @@ export default function AdminPlans() {
   const savePlan = async (event) => {
     event.preventDefault();
     if (!form.name.trim()) return toast.error('Plan name is required');
-    if (form.monthlyPrice === '' || Number(form.monthlyPrice) < 0) return toast.error('Monthly price is required');
+    if (form.monthlyPrice === '' || Number(form.monthlyPrice) < 0)
+      return toast.error('Monthly price is required');
     setSaving(true);
     try {
       const payload = {
@@ -150,11 +151,24 @@ export default function AdminPlans() {
   };
 
   if (loading && !data) {
-    return <div><PageHeader eyebrow="Revenue" title="Plans & pricing" /><div className="grid gap-4 lg:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="card h-96"><Skeleton className="h-full w-full" /></div>)}</div></div>;
+    return (
+      <div>
+        <PageHeader eyebrow="Revenue" title="Plans & pricing" />
+        <div className="grid gap-4 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="card h-96">
+              <Skeleton className="h-full w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (error || !data) {
-    return <div className="card p-8 text-center text-sm text-rose-600">{error || 'Could not load plans'}</div>;
+    return (
+      <div className="card p-8 text-center text-sm text-rose-600">{error || 'Could not load plans'}</div>
+    );
   }
 
   return (
@@ -163,36 +177,77 @@ export default function AdminPlans() {
         eyebrow="Revenue"
         title="Plans & pricing"
         subtitle="Design the commercial packaging that every MessX owner subscribes to."
-        actions={<Button variant="brand" icon={Plus} onClick={openCreate}>Create plan</Button>}
+        actions={
+          <Button variant="brand" icon={Plus} onClick={openCreate}>
+            Create plan
+          </Button>
+        }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Plans" value={data.summary.totalPlans} hint={`${data.summary.activePlans} active`} icon={BadgeIndianRupee} tone="brand" />
-        <StatCard label="Active subscribers" value={data.summary.activeSubscribers} hint="Paid and trialing" icon={Users} tone="teal" />
-        <StatCard label="Trials running" value={data.summary.trials} hint="Awaiting conversion" icon={Check} tone="amber" />
-        <StatCard label="Monthly recurring" value={money(data.summary.mrr)} hint="Normalized MRR" icon={Wallet} tone="green" />
+        <StatCard
+          label="Plans"
+          value={data.summary.totalPlans}
+          hint={`${data.summary.activePlans} active`}
+          icon={BadgeIndianRupee}
+          tone="brand"
+        />
+        <StatCard
+          label="Active subscribers"
+          value={data.summary.activeSubscribers}
+          hint="Paid and trialing"
+          icon={Users}
+          tone="teal"
+        />
+        <StatCard
+          label="Trials running"
+          value={data.summary.trials}
+          hint="Awaiting conversion"
+          icon={Check}
+          tone="amber"
+        />
+        <StatCard
+          label="Monthly recurring"
+          value={money(data.summary.mrr)}
+          hint="Normalized MRR"
+          icon={Wallet}
+          tone="green"
+        />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
         {data.plans.map((plan) => (
-          <div key={plan._id} className={cn('card relative flex flex-col overflow-hidden p-5', !plan.isActive && 'opacity-70')}>
+          <div
+            key={plan._id}
+            className={cn('card relative flex flex-col overflow-hidden p-5', !plan.isActive && 'opacity-70')}
+          >
             {plan.isDefault && (
-              <span className="absolute right-4 top-4 rounded-full bg-brand-500 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white">Default</span>
+              <span className="absolute right-4 top-4 rounded-full bg-brand-500 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white">
+                Default
+              </span>
             )}
             <div className="flex items-start gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><BadgeIndianRupee className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                <BadgeIndianRupee className="h-5 w-5" />
+              </span>
               <div className="min-w-0">
                 <h3 className="text-lg font-extrabold tracking-tight text-ink">{plan.name}</h3>
                 <p className="text-[10px] uppercase tracking-[0.12em] text-slate-400">{plan.code}</p>
               </div>
             </div>
-            <p className="mt-3 min-h-[36px] text-xs leading-relaxed text-slate-500">{plan.description || 'No description'}</p>
+            <p className="mt-3 min-h-[36px] text-xs leading-relaxed text-slate-500">
+              {plan.description || 'No description'}
+            </p>
             <div className="mt-4 flex items-end gap-1">
-              <span className="text-3xl font-extrabold tracking-tight text-ink">{money(plan.monthlyPrice)}</span>
+              <span className="text-3xl font-extrabold tracking-tight text-ink">
+                {money(plan.monthlyPrice)}
+              </span>
               <span className="mb-1 text-xs text-slate-400">/ month</span>
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-slate-500">
-              <span className="rounded-full bg-slate-100 px-2 py-1">Quarterly {money(plan.quarterlyPrice)}</span>
+              <span className="rounded-full bg-slate-100 px-2 py-1">
+                Quarterly {money(plan.quarterlyPrice)}
+              </span>
               <span className="rounded-full bg-slate-100 px-2 py-1">Yearly {money(plan.yearlyPrice)}</span>
             </div>
             <div className="mt-4 space-y-1.5">
@@ -204,16 +259,49 @@ export default function AdminPlans() {
               {!plan.features?.length && <p className="text-[11px] text-slate-400">No features listed.</p>}
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
-              <div><p className="text-sm font-extrabold text-ink">{plan.subscribers}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Subscribers</p></div>
-              <div><p className="text-sm font-extrabold text-ink">{money(plan.revenue)}</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Revenue</p></div>
-              <div><p className="text-sm font-extrabold text-ink">{plan.trialDays}d</p><p className="text-[9px] uppercase tracking-wide text-slate-400">Trial</p></div>
+              <div>
+                <p className="text-sm font-extrabold text-ink">{plan.subscribers}</p>
+                <p className="text-[9px] uppercase tracking-wide text-slate-400">Subscribers</p>
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-ink">{money(plan.revenue)}</p>
+                <p className="text-[9px] uppercase tracking-wide text-slate-400">Revenue</p>
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-ink">{plan.trialDays}d</p>
+                <p className="text-[9px] uppercase tracking-wide text-slate-400">Trial</p>
+              </div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
-              <SbBadge status={plan.isActive ? 'active' : 'inactive'}>{plan.isActive ? 'Active' : 'Inactive'}</SbBadge>
+              <SbBadge status={plan.isActive ? 'active' : 'inactive'}>
+                {plan.isActive ? 'Active' : 'Inactive'}
+              </SbBadge>
               <div className="flex gap-1">
-                <button type="button" className="icon-btn h-8 w-8" onClick={() => openEdit(plan)} title="Edit plan"><Pencil className="h-3.5 w-3.5" /></button>
-                <button type="button" className="icon-btn h-8 w-8" disabled={toggling === plan._id} onClick={() => togglePlan(plan)} title={plan.isActive ? 'Deactivate' : 'Activate'}><Power className="h-3.5 w-3.5" /></button>
-                <button type="button" className="icon-btn h-8 w-8 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" onClick={() => setDeleteTarget(plan)} title="Delete plan"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button
+                  type="button"
+                  className="icon-btn h-8 w-8"
+                  onClick={() => openEdit(plan)}
+                  title="Edit plan"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn h-8 w-8"
+                  disabled={toggling === plan._id}
+                  onClick={() => togglePlan(plan)}
+                  title={plan.isActive ? 'Deactivate' : 'Activate'}
+                >
+                  <Power className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn h-8 w-8 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                  onClick={() => setDeleteTarget(plan)}
+                  title="Delete plan"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
           </div>
@@ -222,8 +310,12 @@ export default function AdminPlans() {
           <Panel className="lg:col-span-2 xl:col-span-3">
             <div className="p-10 text-center">
               <p className="text-sm font-semibold text-ink">No plans yet</p>
-              <p className="mt-1 text-xs text-slate-500">Create your first plan to start selling MessX subscriptions.</p>
-              <Button variant="brand" className="mt-4" icon={Plus} onClick={openCreate}>Create plan</Button>
+              <p className="mt-1 text-xs text-slate-500">
+                Create your first plan to start selling MessX subscriptions.
+              </p>
+              <Button variant="brand" className="mt-4" icon={Plus} onClick={openCreate}>
+                Create plan
+              </Button>
             </div>
           </Panel>
         )}
@@ -237,40 +329,136 @@ export default function AdminPlans() {
         size="lg"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button variant="brand" loading={saving} onClick={savePlan}>{editing ? 'Save changes' : 'Create plan'}</Button>
+            <Button variant="ghost" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="brand" loading={saving} onClick={savePlan}>
+              {editing ? 'Save changes' : 'Create plan'}
+            </Button>
           </>
         }
       >
         <form onSubmit={savePlan} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Plan name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Growth" required />
-            <Input label="Plan code" value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="growth (auto if blank)" />
+            <Input
+              label="Plan name"
+              value={form.name}
+              onChange={(e) => set('name', e.target.value)}
+              placeholder="Growth"
+              required
+            />
+            <Input
+              label="Plan code"
+              value={form.code}
+              onChange={(e) => set('code', e.target.value)}
+              placeholder="growth (auto if blank)"
+            />
           </div>
-          <Textarea label="Description" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Built for growing mess operations…" />
+          <Textarea
+            label="Description"
+            value={form.description}
+            onChange={(e) => set('description', e.target.value)}
+            placeholder="Built for growing mess operations…"
+          />
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input label="Monthly price" type="number" min="0" value={form.monthlyPrice} onChange={(e) => set('monthlyPrice', e.target.value)} required />
-            <Input label="Quarterly price" type="number" min="0" value={form.quarterlyPrice} onChange={(e) => set('quarterlyPrice', e.target.value)} />
-            <Input label="Yearly price" type="number" min="0" value={form.yearlyPrice} onChange={(e) => set('yearlyPrice', e.target.value)} />
+            <Input
+              label="Monthly price"
+              type="number"
+              min="0"
+              value={form.monthlyPrice}
+              onChange={(e) => set('monthlyPrice', e.target.value)}
+              required
+            />
+            <Input
+              label="Quarterly price"
+              type="number"
+              min="0"
+              value={form.quarterlyPrice}
+              onChange={(e) => set('quarterlyPrice', e.target.value)}
+            />
+            <Input
+              label="Yearly price"
+              type="number"
+              min="0"
+              value={form.yearlyPrice}
+              onChange={(e) => set('yearlyPrice', e.target.value)}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input label="Trial days" type="number" min="0" value={form.trialDays} onChange={(e) => set('trialDays', e.target.value)} />
-            <Input label="Discount %" type="number" min="0" max="100" value={form.discountPercent} onChange={(e) => set('discountPercent', e.target.value)} />
-            <Input label="Sort order" type="number" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} />
+            <Input
+              label="Trial days"
+              type="number"
+              min="0"
+              value={form.trialDays}
+              onChange={(e) => set('trialDays', e.target.value)}
+            />
+            <Input
+              label="Discount %"
+              type="number"
+              min="0"
+              max="100"
+              value={form.discountPercent}
+              onChange={(e) => set('discountPercent', e.target.value)}
+            />
+            <Input
+              label="Sort order"
+              type="number"
+              value={form.sortOrder}
+              onChange={(e) => set('sortOrder', e.target.value)}
+            />
           </div>
-          <Textarea label="Features (one per line)" value={form.features} onChange={(e) => set('features', e.target.value)} placeholder={'Unlimited messes\nPriority support\nAdvanced analytics'} />
+          <Textarea
+            label="Features (one per line)"
+            value={form.features}
+            onChange={(e) => set('features', e.target.value)}
+            placeholder={'Unlimited messes\nPriority support\nAdvanced analytics'}
+          />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Input label="Max members" type="number" min="0" value={form.maxMembers} onChange={(e) => set('maxMembers', e.target.value)} />
-            <Input label="Max messes" type="number" min="0" value={form.maxMesses} onChange={(e) => set('maxMesses', e.target.value)} />
-            <Input label="Max meal plans" type="number" min="0" value={form.maxPlans} onChange={(e) => set('maxPlans', e.target.value)} />
-            <Input label="Storage GB" type="number" min="0" value={form.maxStorageGb} onChange={(e) => set('maxStorageGb', e.target.value)} />
+            <Input
+              label="Max members"
+              type="number"
+              min="0"
+              value={form.maxMembers}
+              onChange={(e) => set('maxMembers', e.target.value)}
+            />
+            <Input
+              label="Max messes"
+              type="number"
+              min="0"
+              value={form.maxMesses}
+              onChange={(e) => set('maxMesses', e.target.value)}
+            />
+            <Input
+              label="Max meal plans"
+              type="number"
+              min="0"
+              value={form.maxPlans}
+              onChange={(e) => set('maxPlans', e.target.value)}
+            />
+            <Input
+              label="Storage GB"
+              type="number"
+              min="0"
+              value={form.maxStorageGb}
+              onChange={(e) => set('maxStorageGb', e.target.value)}
+            />
           </div>
           <div className="flex flex-wrap gap-4 rounded-xl bg-slate-50 p-3">
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-              <input type="checkbox" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Active and available
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(e) => set('isActive', e.target.checked)}
+              />{' '}
+              Active and available
             </label>
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-              <input type="checkbox" checked={form.isDefault} onChange={(e) => set('isDefault', e.target.checked)} /> Default plan for new owners
+              <input
+                type="checkbox"
+                checked={form.isDefault}
+                onChange={(e) => set('isDefault', e.target.checked)}
+              />{' '}
+              Default plan for new owners
             </label>
           </div>
         </form>

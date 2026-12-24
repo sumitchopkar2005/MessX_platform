@@ -8,7 +8,7 @@ const PlatformSubscription = require('../../models/PlatformSubscription');
 const SupportTicket = require('../../models/SupportTicket');
 const AdminAudit = require('../../models/AdminAudit');
 const { asyncHandler, round2 } = require('../../utils/helpers');
-const { addDays, lastMonths, monthKey, monthLabel, monthRange } = require('../../utils/dates');
+const { addDays, lastMonths, monthLabel, monthRange } = require('../../utils/dates');
 
 const router = express.Router();
 
@@ -77,7 +77,10 @@ router.get(
         { $group: { _id: '$member', due: { $sum: '$due' } } },
         { $group: { _id: null, total: { $sum: '$due' }, members: { $sum: 1 } } },
       ]),
-      Payment.aggregate([{ $match: { status: 'approved' } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Payment.aggregate([
+        { $match: { status: 'approved' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
       Payment.aggregate([
         { $match: { status: 'approved', createdAt: { $gte: monthStart } } },
         { $group: { _id: null, total: { $sum: '$amount' } } },

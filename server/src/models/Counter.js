@@ -8,11 +8,11 @@ const counterSchema = new mongoose.Schema({
 
 counterSchema.index({ mess: 1, type: 1 }, { unique: true });
 
-counterSchema.statics.next = async function next(messId, type) {
+counterSchema.statics.next = async function next(messId, type, options = {}) {
   const doc = await this.findOneAndUpdate(
     { mess: messId, type },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true }
+    { returnDocument: 'after', upsert: true, session: options.session }
   );
   return doc.seq;
 };

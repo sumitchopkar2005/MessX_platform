@@ -142,7 +142,12 @@ export function prettyStatus(status = '') {
 
 export function ticketRef(ticket) {
   if (!ticket) return '';
-  return ticket.ticketNumber || `MX-${String(ticket._id || '').slice(-6).toUpperCase()}`;
+  return (
+    ticket.ticketNumber ||
+    `MX-${String(ticket._id || '')
+      .slice(-6)
+      .toUpperCase()}`
+  );
 }
 
 export function fileUrl(url) {

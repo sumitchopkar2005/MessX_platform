@@ -1,4 +1,6 @@
 const express = require('express');
+const mongoose = require('mongoose');
+const crypto = require('crypto');
 const Payment = require('../models/Payment');
 const Invoice = require('../models/Invoice');
 const User = require('../models/User');
@@ -21,28 +23,73 @@ router.post(
     requireFields(req.body, ['invoiceId', 'amount']);
     const amount = round2(req.body.amount);
     if (!(amount > 0)) throw new ApiError(400, 'Enter a valid payment amount');
+    const idempotencyKey = String(req.get('Idempotency-Key') || '').trim();
+    if (!idempotencyKey || idempotencyKey.length > 128) {
+      throw new ApiError(400, 'A valid Idempotency-Key header is required');
+    }
+    const requestFingerprint = crypto
+      .createHash('sha256')
+      .update(
+        JSON.stringify({
+          invoiceId: String(req.body.invoiceId),
+          amount,
+          method: req.body.method || 'upi',
+          reference: req.body.reference || '',
+          screenshot: req.body.screenshot || '',
+          note: req.body.note || '',
+        })
+      )
+      .digest('hex');
 
-    const invoice = await Invoice.findOne({ _id: req.body.invoiceId, member: req.user._id });
+    const existing = await Payment.findOne({ member: req.user._id, idempotencyKey }).select(
+      '+requestFingerprint'
+    );
+    if (existing) {
+      if (existing.requestFingerprint !== requestFingerprint)
+        throw new ApiError(409, 'Idempotency-Key was already used for another payment request');
+      return res.status(200).json({ payment: existing, idempotentReplay: true });
+    }
+
+    const invoice = await Invoice.findOne({
+      _id: req.body.invoiceId,
+      member: req.user._id,
+      mess: req.user.mess,
+    });
     if (!invoice) throw new ApiError(404, 'Invoice not found');
     if (invoice.status === 'waived') throw new ApiError(400, 'This invoice has been waived');
-    if (invoice.paidAmount >= invoice.totalAmount - 0.01) throw new ApiError(400, 'This invoice is already fully paid');
+    if (invoice.paidAmount >= invoice.totalAmount - 0.01)
+      throw new ApiError(400, 'This invoice is already fully paid');
 
     const method = req.body.method || 'upi';
     if (['upi', 'bank', 'card'].includes(method) && !req.body.reference && !req.body.screenshot) {
       throw new ApiError(400, 'Add a transaction reference or screenshot so the mess owner can verify');
     }
 
-    const payment = await Payment.create({
-      mess: req.user.mess,
-      member: req.user._id,
-      invoice: invoice._id,
-      amount,
-      method,
-      reference: req.body.reference || '',
-      screenshot: req.body.screenshot || '',
-      note: req.body.note || '',
-      status: 'pending',
-    });
+    let payment;
+    try {
+      payment = await Payment.create({
+        mess: req.user.mess,
+        member: req.user._id,
+        invoice: invoice._id,
+        idempotencyKey,
+        requestFingerprint,
+        amount,
+        method,
+        reference: req.body.reference || '',
+        screenshot: req.body.screenshot || '',
+        note: req.body.note || '',
+        status: 'pending',
+      });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      const replay = await Payment.findOne({ member: req.user._id, idempotencyKey }).select(
+        '+requestFingerprint'
+      );
+      if (!replay) throw err;
+      if (replay.requestFingerprint !== requestFingerprint)
+        throw new ApiError(409, 'Idempotency-Key was already used for another payment request');
+      return res.status(200).json({ payment: replay, idempotentReplay: true });
+    }
 
     const mess = await Mess.findById(req.user.mess);
     await notifyOwner(req.user.mess, {
@@ -109,24 +156,93 @@ router.post(
   '/:id/review',
   requireRole('owner'),
   asyncHandler(async (req, res) => {
-    const { action, note = '' } = req.body;
+    const { action } = req.body;
+    const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
     if (!['approve', 'reject'].includes(action)) throw new ApiError(400, 'Action must be approve or reject');
+    const session = await mongoose.startSession();
+    let outcome;
+    try {
+      await session.withTransaction(async () => {
+        outcome = undefined;
+        const desiredStatus = action === 'approve' ? 'approved' : 'rejected';
+        let payment = await Payment.findOneAndUpdate(
+          { _id: req.params.id, mess: req.user.mess, status: 'pending' },
+          {
+            $set: {
+              status: desiredStatus,
+              reviewNote: note,
+              reviewedBy: req.user._id,
+              reviewedAt: new Date(),
+            },
+          },
+          { returnDocument: 'after', session }
+        );
+        if (!payment) {
+          payment = await Payment.findOne({ _id: req.params.id, mess: req.user.mess }).session(session);
+          if (!payment) throw new ApiError(404, 'Payment not found');
+          if (payment.status !== desiredStatus)
+            throw new ApiError(409, 'This payment has already been reviewed');
+          const priorInvoice = await Invoice.findOne({ _id: payment.invoice, mess: req.user.mess }).session(
+            session
+          );
+          outcome = {
+            payment,
+            invoice: priorInvoice,
+            member: null,
+            mess: null,
+            applied: 0,
+            excess: 0,
+            replay: true,
+          };
+          return;
+        }
 
-    const payment = await Payment.findOne({ _id: req.params.id, mess: req.user.mess });
-    if (!payment) throw new ApiError(404, 'Payment not found');
-    if (payment.status !== 'pending') throw new ApiError(400, 'This payment has already been reviewed');
+        const member = await User.findOne({
+          _id: payment.member,
+          mess: req.user.mess,
+          role: 'member',
+        }).session(session);
+        const mess = await Mess.findById(req.user.mess).session(session);
+        if (!member || !mess) throw new ApiError(404, 'Payment member or mess not found');
+        if (action === 'reject') {
+          outcome = { payment, invoice: null, member, mess, applied: 0, excess: 0, replay: false };
+          return;
+        }
 
-    const invoice = await Invoice.findOne({ _id: payment.invoice, mess: req.user.mess });
-    if (!invoice) throw new ApiError(404, 'Linked invoice not found');
-    const member = await User.findById(payment.member);
-    const mess = await Mess.findById(req.user.mess);
+        const invoice = await Invoice.findOne({ _id: payment.invoice, mess: req.user.mess }).session(session);
+        if (!invoice) throw new ApiError(404, 'Linked invoice not found');
+        if (invoice.status === 'waived') throw new ApiError(409, 'A waived invoice cannot accept a payment');
+        const remaining = round2(Math.max(0, invoice.totalAmount - invoice.paidAmount));
+        const excess = round2(Math.max(0, payment.amount - remaining));
+        const applied = round2(payment.amount - excess);
+        invoice.paidAmount = round2(Math.min(invoice.totalAmount, invoice.paidAmount + payment.amount));
+        recalcInvoice(invoice, mess);
+        await invoice.save({ session });
+
+        if (excess > 0) {
+          await User.updateOne({ _id: member._id }, { $inc: { creditBalance: excess } }, { session });
+          payment.creditUsed = excess;
+        }
+
+        const year = new Date().getFullYear();
+        const seq = await Counter.next(req.user.mess, `receipt-${year}`, { session });
+        payment.receiptNumber = `RCP-${year}-${String(seq).padStart(4, '0')}`;
+        await payment.save({ session });
+        outcome = { payment, invoice, member, mess, applied, excess, replay: false };
+      });
+    } catch (err) {
+      if (err.codeName === 'IllegalOperation' || /Transaction numbers are only allowed/i.test(err.message)) {
+        throw new ApiError(503, 'Payment review requires MongoDB transaction support (replica set or Atlas)');
+      }
+      throw err;
+    } finally {
+      await session.endSession();
+    }
+
+    const { payment, invoice, member, mess, applied, excess, replay } = outcome;
+    if (replay) return res.json({ payment, invoice, idempotentReplay: true });
 
     if (action === 'reject') {
-      payment.status = 'rejected';
-      payment.reviewNote = note;
-      payment.reviewedBy = req.user._id;
-      payment.reviewedAt = new Date();
-      await payment.save();
       await notify({
         user: member,
         messId: req.user.mess,
@@ -140,34 +256,15 @@ router.post(
       return res.json({ payment });
     }
 
-    const remaining = round2(invoice.totalAmount - invoice.paidAmount);
-    const excess = round2(Math.max(0, payment.amount - remaining));
-    const applied = round2(payment.amount - excess);
-    invoice.paidAmount = round2(Math.min(invoice.totalAmount, invoice.paidAmount + payment.amount));
-    recalcInvoice(invoice, mess);
-    await invoice.save();
-
-    if (excess > 0) {
-      await User.updateOne({ _id: member._id }, { $inc: { creditBalance: excess } });
-      payment.creditUsed = excess;
-    }
-
-    const year = new Date().getFullYear();
-    const seq = await Counter.next(req.user.mess, `receipt-${year}`);
-    payment.receiptNumber = `RCP-${year}-${String(seq).padStart(4, '0')}`;
-    payment.status = 'approved';
-    payment.reviewNote = note;
-    payment.reviewedBy = req.user._id;
-    payment.reviewedAt = new Date();
-    await payment.save();
-
     await notify({
       user: member,
       messId: req.user.mess,
       type: 'payment_approved',
       title: 'Payment approved',
       body: `${mess?.currency === 'INR' ? '₹' : ''}${applied} for ${monthLabel(invoice.month)} was verified and approved.${
-        excess > 0 ? ` ${mess?.currency === 'INR' ? '₹' : ''}${excess} was added as advance credit for your next bill.` : ''
+        excess > 0
+          ? ` ${mess?.currency === 'INR' ? '₹' : ''}${excess} was added as advance credit for your next bill.`
+          : ''
       } Receipt: ${payment.receiptNumber}.`,
       url: '/app/payments',
       meta: { paymentId: payment._id, invoiceId: invoice._id, receipt: payment.receiptNumber },

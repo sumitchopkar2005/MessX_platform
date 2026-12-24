@@ -4,10 +4,11 @@ function notFound(req, res) {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
 }
 
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  let status = err.status || 500;
+  let status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
   let message = err.message || 'Something went wrong';
+
+  if (message === 'Origin not allowed by CORS') status = 403;
 
   if (err.name === 'ValidationError') {
     status = 400;
@@ -28,9 +29,12 @@ function errorHandler(err, req, res, next) {
     status = 400;
     message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (max 5 MB)' : err.message;
   }
-  if (status >= 500) console.error('[error]', err);
+  if (status >= 500) {
+    console.error('[error]', err);
+    message = 'Internal server error';
+  }
 
-  res.status(status).json({ message });
+  res.status(status).json({ success: false, message });
 }
 
 module.exports = { notFound, errorHandler };

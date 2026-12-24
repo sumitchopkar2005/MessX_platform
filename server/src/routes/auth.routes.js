@@ -4,7 +4,7 @@ const Plan = require('../models/Plan');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const { protect, signToken } = require('../middleware/auth');
-const { asyncHandler, ApiError, requireFields } = require('../utils/helpers');
+const { asyncHandler, ApiError, requireFields, validatePassword } = require('../utils/helpers');
 const { notify } = require('../services/notify');
 const { presentUser } = require('../services/present');
 const { recordLogin } = require('../services/loginHistory');
@@ -19,7 +19,8 @@ router.post(
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['name', 'email', 'password', 'messName']);
     const { name, email, password, phone = '', messName, address = '', city = '', monthlyFee } = req.body;
-    if (String(password).length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+    if (!validatePassword(password))
+      throw new ApiError(400, 'Password must be between 10 and 128 characters');
 
     const normalizedEmail = String(email).toLowerCase().trim();
     if (await User.findOne({ email: normalizedEmail })) {
@@ -99,7 +100,8 @@ router.post(
             ? 'Account pending activation'
             : 'Account deactivated';
       await recordLogin(req, { user, email: user.email, success: false, reason });
-      if (user.status === 'suspended') throw new ApiError(403, 'This account is suspended. Contact platform support.');
+      if (user.status === 'suspended')
+        throw new ApiError(403, 'This account is suspended. Contact platform support.');
       if (user.status === 'pending') throw new ApiError(403, 'This account is pending activation by MessX.');
       throw new ApiError(403, 'This account has been deactivated. Contact your mess owner.');
     }
@@ -147,7 +149,8 @@ router.post(
   protect,
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['currentPassword', 'newPassword']);
-    if (String(req.body.newPassword).length < 6) throw new ApiError(400, 'New password must be at least 6 characters');
+    if (!validatePassword(req.body.newPassword))
+      throw new ApiError(400, 'New password must be between 10 and 128 characters');
     const user = await User.findById(req.user._id).select('+password');
     if (!(await user.comparePassword(req.body.currentPassword))) {
       throw new ApiError(400, 'Current password is incorrect');
@@ -190,7 +193,10 @@ router.get(
   protect,
   asyncHandler(async (req, res) => {
     res.json({
-      email: { configured: emailProvider.isEnabled(), from: process.env.MAIL_FROM || 'MessX <no-reply@messx.local>' },
+      email: {
+        configured: emailProvider.isEnabled(),
+        from: process.env.MAIL_FROM || 'MessX <no-reply@messx.local>',
+      },
       whatsapp: { configured: require('../services/providers/whatsapp').isEnabled() },
       push: { configured: require('../services/providers/push').isEnabled() },
     });

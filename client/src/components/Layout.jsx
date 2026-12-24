@@ -41,7 +41,12 @@ export function Brand({ compact = false, dark = false }) {
           <div className={cn('text-[19px] font-extrabold tracking-tight', dark ? 'text-white' : 'text-ink')}>
             MessX<span className="text-brand-500">.</span>
           </div>
-          <div className={cn('mt-1 text-[9px] font-semibold uppercase tracking-[0.18em]', dark ? 'text-white/40' : 'text-slate-400')}>
+          <div
+            className={cn(
+              'mt-1 text-[9px] font-semibold uppercase tracking-[0.18em]',
+              dark ? 'text-white/40' : 'text-slate-400'
+            )}
+          >
             Mess operations
           </div>
         </div>
@@ -121,7 +126,11 @@ function AccountMenu() {
   const navigate = useNavigate();
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 rounded-xl p-1 pr-2 transition hover:bg-slate-100">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-2 rounded-xl p-1 pr-2 transition hover:bg-slate-100"
+      >
         <Avatar name={user?.name} src={user?.avatar} size="sm" />
         <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
       </button>
@@ -132,7 +141,9 @@ function AccountMenu() {
             <div className="border-b border-slate-100 px-3 py-2.5">
               <p className="truncate text-sm font-bold text-ink">{user?.name}</p>
               <p className="truncate text-xs text-slate-500">{user?.email}</p>
-              <Badge status="active" className="mt-2">{user?.role === 'owner' ? 'Owner' : user?.memberCode || 'Member'}</Badge>
+              <Badge status="active" className="mt-2">
+                {user?.role === 'owner' ? 'Owner' : user?.memberCode || 'Member'}
+              </Badge>
             </div>
             <button
               type="button"
@@ -179,7 +190,9 @@ function SidebarContent({ onNavigate }) {
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 no-scrollbar">
         {OWNER_NAV.map((group) => (
           <div key={group.label}>
-            <div className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white/30">{group.label}</div>
+            <div className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white/30">
+              {group.label}
+            </div>
             <div className="space-y-0.5">
               {group.items.map((item) => (
                 <NavLink
@@ -209,7 +222,10 @@ function SidebarContent({ onNavigate }) {
           to="/owner/notifications"
           onClick={onNavigate}
           className={({ isActive }) =>
-            cn('flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition', isActive ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/[0.06] hover:text-white')
+            cn(
+              'flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition',
+              isActive ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/[0.06] hover:text-white'
+            )
           }
         >
           <Bell className="h-[17px] w-[17px]" /> Notifications
@@ -218,7 +234,10 @@ function SidebarContent({ onNavigate }) {
           to="/owner/settings"
           onClick={onNavigate}
           className={({ isActive }) =>
-            cn('flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition', isActive ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/[0.06] hover:text-white')
+            cn(
+              'flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition',
+              isActive ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/[0.06] hover:text-white'
+            )
           }
         >
           <Settings className="h-[17px] w-[17px]" /> Settings
@@ -257,10 +276,17 @@ export function OwnerLayout() {
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div
+            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
           <aside className="absolute inset-y-0 left-0 w-[270px] animate-pop bg-ink">
             <div className="surface-grid h-full bg-ink-900">
-              <button type="button" className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-white/50 hover:bg-white/10 hover:text-white" onClick={() => setMobileOpen(false)}>
+              <button
+                type="button"
+                className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+                onClick={() => setMobileOpen(false)}
+              >
                 <X className="h-4 w-4" />
               </button>
               <SidebarContent onNavigate={() => setMobileOpen(false)} />
@@ -273,11 +299,18 @@ export function OwnerLayout() {
         <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-cream/85 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
-              <button type="button" className="icon-btn lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+              <button
+                type="button"
+                className="icon-btn lg:hidden"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation"
+              >
                 <MenuIcon className="h-5 w-5" />
               </button>
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">MessX workspace</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                  MessX workspace
+                </div>
                 <h1 className="text-[17px] font-extrabold tracking-tight text-ink">{title}</h1>
               </div>
             </div>
@@ -329,9 +362,13 @@ export function MemberLayout() {
       <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-cream/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-[17px] font-extrabold text-white shadow-glow">M</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-[17px] font-extrabold text-white shadow-glow">
+              M
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{user?.mess?.name || 'MessX'}</p>
+              <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                {user?.mess?.name || 'MessX'}
+              </p>
               <h1 className="truncate text-[16px] font-extrabold tracking-tight text-ink">{title}</h1>
             </div>
           </div>
@@ -381,7 +418,12 @@ export function MemberLayout() {
             >
               {({ isActive }) => (
                 <>
-                  <span className={cn('flex h-8 w-12 items-center justify-center rounded-xl transition', isActive && 'bg-brand-50')}>
+                  <span
+                    className={cn(
+                      'flex h-8 w-12 items-center justify-center rounded-xl transition',
+                      isActive && 'bg-brand-50'
+                    )}
+                  >
                     <item.icon className="h-[19px] w-[19px]" />
                   </span>
                   {item.label}

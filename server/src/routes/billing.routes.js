@@ -21,7 +21,10 @@ function ownerGuard(req, res, next) {
 }
 
 async function loadInvoice(req) {
-  const invoice = await Invoice.findById(req.params.id).populate('member', 'name email phone memberCode plan joiningDate');
+  const invoice = await Invoice.findById(req.params.id).populate(
+    'member',
+    'name email phone memberCode plan joiningDate'
+  );
   if (!invoice) throw new ApiError(404, 'Invoice not found');
   if (req.user.role === 'owner') {
     if (String(invoice.mess) !== String(req.user.mess)) throw new ApiError(404, 'Invoice not found');
@@ -114,7 +117,9 @@ router.get(
 
     const unpaid = invoices.filter((i) => ['pending', 'partial', 'overdue'].includes(i.status));
     const current = unpaid[0] || invoices[invoices.length - 1] || null;
-    const pendingPayments = await Payment.find({ member: req.user._id, status: 'pending' }).sort('-createdAt');
+    const pendingPayments = await Payment.find({ member: req.user._id, status: 'pending' }).sort(
+      '-createdAt'
+    );
 
     res.json({
       month,
@@ -209,7 +214,8 @@ router.patch(
     const mess = await Mess.findById(req.user.mess);
 
     if (req.body.discount !== undefined) invoice.discount = Math.max(0, Number(req.body.discount));
-    if (req.body.leaveAdjustment !== undefined) invoice.leaveAdjustment = Math.max(0, Number(req.body.leaveAdjustment));
+    if (req.body.leaveAdjustment !== undefined)
+      invoice.leaveAdjustment = Math.max(0, Number(req.body.leaveAdjustment));
     if (req.body.lateFee !== undefined) invoice.lateFee = Math.max(0, Number(req.body.lateFee));
     if (req.body.notes !== undefined) invoice.notes = req.body.notes;
     if (req.body.dueDate) invoice.dueDate = new Date(req.body.dueDate);

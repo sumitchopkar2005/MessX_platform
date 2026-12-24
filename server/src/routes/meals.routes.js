@@ -76,7 +76,7 @@ router.post(
           markedBy: 'member',
         },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
     );
     res.json({ record });
   })
@@ -92,7 +92,9 @@ router.post(
     if (!records.length) throw new ApiError(400, 'No attendance records provided');
 
     const memberIds = records.map((r) => r.memberId);
-    const members = await User.find({ _id: { $in: memberIds }, mess: req.user.mess, role: 'member' }).select('_id');
+    const members = await User.find({ _id: { $in: memberIds }, mess: req.user.mess, role: 'member' }).select(
+      '_id'
+    );
     const allowed = new Set(members.map((m) => String(m._id)));
 
     const ops = records
@@ -124,8 +126,15 @@ router.get(
     const { start, end } = monthRange(month);
 
     if (req.user.role === 'owner') {
-      const records = await MealRecord.find({ mess: req.user.mess, date: { $gte: dateKey(start), $lte: dateKey(end) } });
-      const memberCount = await User.countDocuments({ mess: req.user.mess, role: 'member', status: 'active' });
+      const records = await MealRecord.find({
+        mess: req.user.mess,
+        date: { $gte: dateKey(start), $lte: dateKey(end) },
+      });
+      const memberCount = await User.countDocuments({
+        mess: req.user.mess,
+        role: 'member',
+        status: 'active',
+      });
       res.json({
         month,
         stats: {

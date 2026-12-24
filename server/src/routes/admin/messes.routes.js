@@ -15,7 +15,7 @@ const AdminAudit = require('../../models/AdminAudit');
 const { asyncHandler, ApiError, round2 } = require('../../utils/helpers');
 const { markAudit } = require('../../services/adminAudit');
 const { notify } = require('../../services/notify');
-const { addMonths, lastMonths, monthKey, monthLabel, monthRange } = require('../../utils/dates');
+const { lastMonths, monthKey, monthLabel, monthRange } = require('../../utils/dates');
 
 const router = express.Router();
 
@@ -142,7 +142,10 @@ router.get(
   '/messes/:id',
   asyncHandler(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) throw new ApiError(400, 'Invalid mess id');
-    const mess = await Mess.findById(req.params.id).populate('owner', 'name email phone avatar status createdAt lastLoginAt');
+    const mess = await Mess.findById(req.params.id).populate(
+      'owner',
+      'name email phone avatar status createdAt lastLoginAt'
+    );
     if (!mess) throw new ApiError(404, 'Mess not found');
 
     const monthStart = monthRange(monthKey(new Date())).start;
@@ -182,10 +185,7 @@ router.get(
           },
         },
       ]),
-      PlatformSubscription.find({ mess: mess._id })
-        .populate('plan')
-        .sort({ createdAt: -1 })
-        .limit(10),
+      PlatformSubscription.find({ mess: mess._id }).populate('plan').sort({ createdAt: -1 }).limit(10),
       Invoice.aggregate([
         { $match: { mess: mess._id } },
         {
@@ -224,15 +224,15 @@ router.get(
           },
         },
       ]),
-      Payment.find({ mess: mess._id })
-        .populate('member', 'name email')
-        .sort({ createdAt: -1 })
-        .limit(8),
+      Payment.find({ mess: mess._id }).populate('member', 'name email').sort({ createdAt: -1 }).limit(8),
       User.find({ mess: mess._id, role: 'member' })
         .sort({ createdAt: -1 })
         .limit(8)
         .select('name email phone plan status createdAt memberCode'),
-      Expense.aggregate([{ $match: { mess: mess._id } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Expense.aggregate([
+        { $match: { mess: mess._id } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
       Expense.aggregate([
         { $match: { mess: mess._id, date: { $gte: monthStart } } },
         { $group: { _id: null, total: { $sum: '$amount' } } },
@@ -242,7 +242,9 @@ router.get(
       Complaint.countDocuments({ mess: mess._id, status: { $in: ['open', 'in_progress'] } }),
       SupportTicket.countDocuments({ mess: mess._id }),
       PlatformPayment.find({ mess: mess._id }).sort({ paidAt: -1 }).limit(8),
-      AdminAudit.find({ targetId: String(mess._id) }).sort({ createdAt: -1 }).limit(10),
+      AdminAudit.find({ targetId: String(mess._id) })
+        .sort({ createdAt: -1 })
+        .limit(10),
     ]);
 
     const paymentMap = Object.fromEntries(paymentTrend.map((r) => [r._id, r.total]));
@@ -285,7 +287,10 @@ async function applyStatus(req, res, next, forcedStatus = null) {
   if (!['active', 'suspended', 'deactivated', 'deleted'].includes(status)) {
     return next(new ApiError(400, 'Status must be active, suspended, deactivated or deleted'));
   }
-  const mess = await Mess.findById(req.params.id).populate('owner', 'name email phone notificationPrefs fcmTokens');
+  const mess = await Mess.findById(req.params.id).populate(
+    'owner',
+    'name email phone notificationPrefs fcmTokens'
+  );
   if (!mess) return next(new ApiError(404, 'Mess not found'));
 
   mess.status = status;

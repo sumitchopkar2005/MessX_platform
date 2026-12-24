@@ -5,13 +5,12 @@ const User = require('../../models/User');
 const Mess = require('../../models/Mess');
 const Invoice = require('../../models/Invoice');
 const Payment = require('../../models/Payment');
-const Plan = require('../../models/Plan');
 const Leave = require('../../models/Leave');
 const PlatformSubscription = require('../../models/PlatformSubscription');
 const PlatformPayment = require('../../models/PlatformPayment');
 const SupportTicket = require('../../models/SupportTicket');
 const AdminAudit = require('../../models/AdminAudit');
-const { asyncHandler, ApiError, round2 } = require('../../utils/helpers');
+const { asyncHandler, ApiError, round2, validatePassword } = require('../../utils/helpers');
 const { markAudit } = require('../../services/adminAudit');
 const { notify } = require('../../services/notify');
 const { monthKey, monthRange } = require('../../utils/dates');
@@ -140,31 +139,45 @@ router.get(
     const messes = await Mess.find({ owner: owner._id, status: { $ne: 'deleted' } }).lean();
     const messIds = messes.map((m) => m._id);
     const monthStart = monthRange(monthKey(new Date())).start;
-    const [subscriptions, platformPayments, supportTickets, dues, collections, platformPaid, memberRows, audits] =
-      await Promise.all([
-        PlatformSubscription.find({ owner: owner._id }).populate('plan').sort({ createdAt: -1 }),
-        PlatformPayment.find({ owner: owner._id }).populate('plan', 'name').sort({ paidAt: -1 }).limit(20),
-        SupportTicket.find({ owner: owner._id }).sort({ createdAt: -1 }).limit(10),
-        duesByMess(messIds),
-        Payment.aggregate([
-          { $match: { mess: { $in: messIds }, status: 'approved' } },
-          { $group: { _id: null, total: { $sum: '$amount' } } },
-        ]),
-        PlatformPayment.aggregate([
-          { $match: { owner: owner._id, status: 'success' } },
-          { $group: { _id: null, total: { $sum: '$amount' } } },
-        ]),
-        User.aggregate([
-          { $match: { role: 'member', mess: { $in: messIds } } },
-          { $group: { _id: '$mess', count: { $sum: 1 } } },
-        ]),
-        AdminAudit.find({ targetId: String(owner._id) }).sort({ createdAt: -1 }).limit(10),
-      ]);
+    const [
+      subscriptions,
+      platformPayments,
+      supportTickets,
+      dues,
+      collections,
+      platformPaid,
+      memberRows,
+      audits,
+    ] = await Promise.all([
+      PlatformSubscription.find({ owner: owner._id }).populate('plan').sort({ createdAt: -1 }),
+      PlatformPayment.find({ owner: owner._id }).populate('plan', 'name').sort({ paidAt: -1 }).limit(20),
+      SupportTicket.find({ owner: owner._id }).sort({ createdAt: -1 }).limit(10),
+      duesByMess(messIds),
+      Payment.aggregate([
+        { $match: { mess: { $in: messIds }, status: 'approved' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      PlatformPayment.aggregate([
+        { $match: { owner: owner._id, status: 'success' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      User.aggregate([
+        { $match: { role: 'member', mess: { $in: messIds } } },
+        { $group: { _id: '$mess', count: { $sum: 1 } } },
+      ]),
+      AdminAudit.find({ targetId: String(owner._id) })
+        .sort({ createdAt: -1 })
+        .limit(10),
+    ]);
 
     const memberMap = Object.fromEntries(memberRows.map((r) => [String(r._id), r.count]));
     res.json({
       owner,
-      messes: messes.map((m) => ({ ...m, memberCount: memberMap[String(m._id)] || 0, dues: dues[String(m._id)] || 0 })),
+      messes: messes.map((m) => ({
+        ...m,
+        memberCount: memberMap[String(m._id)] || 0,
+        dues: dues[String(m._id)] || 0,
+      })),
       subscriptions,
       platformPayments,
       supportTickets,
@@ -211,7 +224,10 @@ router.patch(
 
     const copy = {
       active: ['Your MessX owner account is active', 'Your owner account has been reactivated.'],
-      inactive: ['Your MessX owner account was deactivated', 'Your owner account was marked inactive by MessX.'],
+      inactive: [
+        'Your MessX owner account was deactivated',
+        'Your owner account was marked inactive by MessX.',
+      ],
       suspended: [
         'Your MessX owner account was suspended',
         reason ? `Your account was suspended. Reason: ${reason}` : 'Your account was suspended by MessX.',
@@ -246,7 +262,6 @@ router.get(
       query.$or = [{ name: re }, { email: re }, { phone: re }, { memberCode: re }];
     }
 
-    let dueFilterIds = null;
     if (duesFilter === 'yes') {
       const rows = await Invoice.aggregate([
         { $match: { status: { $in: ['pending', 'partial', 'overdue'] } } },
@@ -259,8 +274,7 @@ router.get(
         { $match: { due: { $gt: 0 } } },
         { $group: { _id: '$member' } },
       ]);
-      dueFilterIds = rows.map((row) => row._id);
-      query._id = { $in: dueFilterIds };
+      query._id = { $in: rows.map((row) => row._id) };
     }
     if (duesFilter === 'no') {
       const rows = await Invoice.aggregate([
@@ -287,7 +301,10 @@ router.get(
         .limit(limit)
         .lean(),
       User.aggregate([{ $match: { role: 'member' } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
-      Mess.find({ status: { $ne: 'deleted' } }).select('name city').sort({ name: 1 }).lean(),
+      Mess.find({ status: { $ne: 'deleted' } })
+        .select('name city')
+        .sort({ name: 1 })
+        .lean(),
     ]);
 
     const dues = await duesByMember(members.map((m) => m._id));
@@ -365,7 +382,9 @@ router.patch(
       inactive: ['Your MessX account was deactivated', 'Your member account was marked inactive by MessX.'],
       suspended: [
         'Your MessX account was suspended',
-        reason ? `Your account was suspended. Reason: ${reason}` : 'Your member account was suspended by MessX.',
+        reason
+          ? `Your account was suspended. Reason: ${reason}`
+          : 'Your member account was suspended by MessX.',
       ],
       pending: ['Your MessX account is pending', 'Your member account is pending activation by MessX.'],
     }[status];
@@ -392,7 +411,8 @@ router.post(
     if (!member) throw new ApiError(404, 'Member not found');
     const temporaryPassword =
       String(req.body.newPassword || '').trim() || `Mx-${crypto.randomBytes(4).toString('hex')}`;
-    if (temporaryPassword.length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+    if (!validatePassword(temporaryPassword))
+      throw new ApiError(400, 'Password must be between 10 and 128 characters');
     member.password = temporaryPassword;
     await member.save();
 

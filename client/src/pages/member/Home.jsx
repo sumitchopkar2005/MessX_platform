@@ -71,7 +71,11 @@ export default function MemberHome() {
     setSavingMeal(true);
     try {
       await api.post('/meals/me', next);
-      toast.success(next[key] ? `${key[0].toUpperCase() + key.slice(1)} marked` : `${key[0].toUpperCase() + key.slice(1)} removed`);
+      toast.success(
+        next[key]
+          ? `${key[0].toUpperCase() + key.slice(1)} marked`
+          : `${key[0].toUpperCase() + key.slice(1)} removed`
+      );
       meals.reload();
     } catch (err) {
       setRecord(record);
@@ -99,9 +103,12 @@ export default function MemberHome() {
       <div className="flex items-end justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-600">{greeting()}</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{user?.name?.split(' ')[0]}</h1>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+            {user?.name?.split(' ')[0]}
+          </h1>
           <p className="text-xs text-slate-500">
-            {user?.memberCode} · {user?.plan?.name || 'No plan'} {user?.plan ? `· ${money(user.plan.monthlyFee, currency)}/mo` : ''}
+            {user?.memberCode} · {user?.plan?.name || 'No plan'}{' '}
+            {user?.plan ? `· ${money(user.plan.monthlyFee, currency)}/mo` : ''}
           </p>
         </div>
       </div>
@@ -134,9 +141,20 @@ export default function MemberHome() {
           </p>
           <div className="mt-4 flex gap-2">
             <Link to="/app/payments" className="btn-brand flex-1 py-2.5 text-xs">
-              {outstanding > 0 ? <><CreditCard className="h-4 w-4" /> Pay now</> : <><ReceiptText className="h-4 w-4" /> View bills</>}
+              {outstanding > 0 ? (
+                <>
+                  <CreditCard className="h-4 w-4" /> Pay now
+                </>
+              ) : (
+                <>
+                  <ReceiptText className="h-4 w-4" /> View bills
+                </>
+              )}
             </Link>
-            <Link to="/app/leave" className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-semibold text-white/80 transition hover:bg-white/10">
+            <Link
+              to="/app/leave"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-semibold text-white/80 transition hover:bg-white/10"
+            >
               <CalendarCheck className="h-4 w-4" /> Leave
             </Link>
           </div>
@@ -156,16 +174,31 @@ export default function MemberHome() {
       )}
 
       <div className="grid grid-cols-3 gap-2.5">
-        <Link to="/app/payments" className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:border-brand-200">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Wallet className="h-4 w-4" /></span>
+        <Link
+          to="/app/payments"
+          className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:border-brand-200"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Wallet className="h-4 w-4" />
+          </span>
           <span className="text-[11px] font-semibold text-ink">Pay bill</span>
         </Link>
-        <Link to="/app/leave" className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:border-brand-200">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600"><CalendarClock className="h-4 w-4" /></span>
+        <Link
+          to="/app/leave"
+          className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:border-brand-200"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <CalendarClock className="h-4 w-4" />
+          </span>
           <span className="text-[11px] font-semibold text-ink">Apply leave</span>
         </Link>
-        <Link to="/app/complaints" className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:border-brand-200">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><MessageSquareWarning className="h-4 w-4" /></span>
+        <Link
+          to="/app/complaints"
+          className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:border-brand-200"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <MessageSquareWarning className="h-4 w-4" />
+          </span>
           <span className="text-[11px] font-semibold text-ink">Complaint</span>
         </Link>
       </div>
@@ -177,7 +210,9 @@ export default function MemberHome() {
           <div className="text-[10px] text-slate-400">{s.invoiceCount || 0} invoices</div>
         </div>
         <div className="card p-3.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Advance credit</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            Advance credit
+          </div>
           <div className="mt-1 text-lg font-extrabold text-ink">{money(s.creditBalance, currency)}</div>
           <div className="text-[10px] text-slate-400">Applied to next bill</div>
         </div>
@@ -186,7 +221,9 @@ export default function MemberHome() {
       <div className="card p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink"><ChefHat className="h-4 w-4 text-brand-500" /> Today’s meals</h2>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+              <ChefHat className="h-4 w-4 text-brand-500" /> Today’s meals
+            </h2>
             <p className="text-[11px] text-slate-400">Tell the kitchen if you’re eating</p>
           </div>
           <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">
@@ -194,7 +231,9 @@ export default function MemberHome() {
           </span>
         </div>
         {meals.data?.allowSelfAttendance === false ? (
-          <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">Meal attendance is marked by the mess owner.</p>
+          <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
+            Meal attendance is marked by the mess owner.
+          </p>
         ) : (
           <div className="mt-3 grid grid-cols-3 gap-2">
             {MEALS.map(([key, label, Icon]) => {
@@ -206,7 +245,9 @@ export default function MemberHome() {
                   disabled={savingMeal}
                   onClick={() => toggleMeal(key)}
                   className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-[11px] font-semibold transition ${
-                    active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-400'
+                    active
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-slate-200 bg-white text-slate-400'
                   }`}
                 >
                   {active ? <Check className="h-[18px] w-[18px]" /> : <Icon className="h-[18px] w-[18px]" />}
@@ -218,9 +259,21 @@ export default function MemberHome() {
         )}
         {todayMenu && (
           <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-            {todayMenu.breakfast && <p><span className="font-semibold text-slate-600">Breakfast:</span> {todayMenu.breakfast}</p>}
-            {todayMenu.lunch && <p><span className="font-semibold text-slate-600">Lunch:</span> {todayMenu.lunch}</p>}
-            {todayMenu.dinner && <p><span className="font-semibold text-slate-600">Dinner:</span> {todayMenu.dinner}</p>}
+            {todayMenu.breakfast && (
+              <p>
+                <span className="font-semibold text-slate-600">Breakfast:</span> {todayMenu.breakfast}
+              </p>
+            )}
+            {todayMenu.lunch && (
+              <p>
+                <span className="font-semibold text-slate-600">Lunch:</span> {todayMenu.lunch}
+              </p>
+            )}
+            {todayMenu.dinner && (
+              <p>
+                <span className="font-semibold text-slate-600">Dinner:</span> {todayMenu.dinner}
+              </p>
+            )}
             {todayMenu.special && <p className="text-brand-600">★ {todayMenu.special}</p>}
           </div>
         )}
@@ -228,24 +281,43 @@ export default function MemberHome() {
 
       {activeLeave && (
         <div className="card flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600"><CalendarCheck className="h-5 w-5" /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <CalendarCheck className="h-5 w-5" />
+          </span>
           <div className="flex-1">
             <p className="text-xs font-bold text-ink">You’re on approved leave</p>
-            <p className="text-[11px] text-slate-500">{formatDate(activeLeave.startDate)} → {formatDate(activeLeave.endDate)}</p>
+            <p className="text-[11px] text-slate-500">
+              {formatDate(activeLeave.startDate)} → {formatDate(activeLeave.endDate)}
+            </p>
           </div>
-          <Link to="/app/leave" className="text-[11px] font-semibold text-brand-600">View</Link>
+          <Link to="/app/leave" className="text-[11px] font-semibold text-brand-600">
+            View
+          </Link>
         </div>
       )}
 
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink"><Sparkles className="h-4 w-4 text-brand-500" /> Announcements</h2>
-          <Link to="/app/notifications" className="flex items-center gap-0.5 text-[11px] font-semibold text-brand-600">All updates <ArrowRight className="h-3 w-3" /></Link>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+            <Sparkles className="h-4 w-4 text-brand-500" /> Announcements
+          </h2>
+          <Link
+            to="/app/notifications"
+            className="flex items-center gap-0.5 text-[11px] font-semibold text-brand-600"
+          >
+            All updates <ArrowRight className="h-3 w-3" />
+          </Link>
         </div>
         {announcements.loading ? (
-          <div className="p-4"><Skeleton className="h-16" /></div>
+          <div className="p-4">
+            <Skeleton className="h-16" />
+          </div>
         ) : !(announcements.data?.announcements || []).length ? (
-          <EmptyState icon={Sparkles} title="No announcements" description="Important mess updates will show up here." />
+          <EmptyState
+            icon={Sparkles}
+            title="No announcements"
+            description="Important mess updates will show up here."
+          />
         ) : (
           <div className="divide-y divide-slate-100">
             {announcements.data.announcements.slice(0, 3).map((a) => (
@@ -265,12 +337,22 @@ export default function MemberHome() {
 
       <div className="grid grid-cols-2 gap-2.5 pb-2">
         <Link to="/app/menu" className="card flex items-center gap-2.5 p-3.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><UtensilsCrossed className="h-4 w-4" /></span>
-          <div><p className="text-[11px] font-bold text-ink">Food menu</p><p className="text-[10px] text-slate-400">This week</p></div>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <UtensilsCrossed className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-[11px] font-bold text-ink">Food menu</p>
+            <p className="text-[10px] text-slate-400">This week</p>
+          </div>
         </Link>
         <Link to="/app/attendance" className="card flex items-center gap-2.5 p-3.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-50 text-ink-700"><ChefHat className="h-4 w-4" /></span>
-          <div><p className="text-[11px] font-bold text-ink">Attendance</p><p className="text-[10px] text-slate-400">Meal history</p></div>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-50 text-ink-700">
+            <ChefHat className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-[11px] font-bold text-ink">Attendance</p>
+            <p className="text-[10px] text-slate-400">Meal history</p>
+          </div>
         </Link>
       </div>
     </div>

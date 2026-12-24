@@ -59,7 +59,13 @@ function TypeIcon({ type, tone, className }) {
   const meta = TYPE_META[type] || { icon: Bell, tone: 'slate' };
   const Icon = meta.icon;
   return (
-    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', TONES[tone || meta.tone], className)}>
+    <span
+      className={cn(
+        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+        TONES[tone || meta.tone],
+        className
+      )}
+    >
       <Icon className="h-[18px] w-[18px]" />
     </span>
   );
@@ -79,9 +85,17 @@ function ChannelDots({ channels }) {
         const state = channels[key];
         if (!state || state.status === 'skipped') return null;
         const tone =
-          state.status === 'sent' ? 'text-emerald-500' : state.status === 'simulated' ? 'text-amber-500' : 'text-rose-400';
+          state.status === 'sent'
+            ? 'text-emerald-500'
+            : state.status === 'simulated'
+              ? 'text-amber-500'
+              : 'text-rose-400';
         return (
-          <span key={key} title={`${key}: ${state.status}`} className={cn('inline-flex items-center gap-0.5 text-[10px]', tone)}>
+          <span
+            key={key}
+            title={`${key}: ${state.status}`}
+            className={cn('inline-flex items-center gap-0.5 text-[10px]', tone)}
+          >
             <Icon className="h-3 w-3" />
           </span>
         );
@@ -115,7 +129,8 @@ export function NotificationBell({ dark = false }) {
 }
 
 export function NotificationDrawer() {
-  const { drawerOpen, setDrawerOpen, notifications, fetchAll, loading, markRead, markAllRead, unread } = useNotifications();
+  const { drawerOpen, setDrawerOpen, notifications, fetchAll, loading, markRead, markAllRead, unread } =
+    useNotifications();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -130,7 +145,11 @@ export function NotificationDrawer() {
       subtitle={unread ? `${unread} unread update${unread === 1 ? '' : 's'}` : 'You are all caught up'}
       footer={
         <div className="flex items-center justify-between gap-2">
-          <button type="button" className="text-xs font-semibold text-slate-500 hover:text-ink" onClick={() => setDrawerOpen(false)}>
+          <button
+            type="button"
+            className="text-xs font-semibold text-slate-500 hover:text-ink"
+            onClick={() => setDrawerOpen(false)}
+          >
             Close
           </button>
           <button
@@ -145,9 +164,15 @@ export function NotificationDrawer() {
       }
     >
       {loading && !notifications.length ? (
-        <div className="flex justify-center py-16"><Spinner /></div>
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
       ) : !notifications.length ? (
-        <EmptyState icon={Bell} title="No notifications yet" description="Bills, payment updates, leave decisions and announcements will appear here." />
+        <EmptyState
+          icon={Bell}
+          title="No notifications yet"
+          description="Bills, payment updates, leave decisions and announcements will appear here."
+        />
       ) : (
         <div className="divide-y divide-slate-100">
           {notifications.map((n) => (
@@ -167,12 +192,23 @@ export function NotificationDrawer() {
               <TypeIcon type={n.type} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <p className={cn('text-sm leading-snug', n.readAt ? 'font-semibold text-slate-700' : 'font-bold text-ink')}>{n.title}</p>
+                  <p
+                    className={cn(
+                      'text-sm leading-snug',
+                      n.readAt ? 'font-semibold text-slate-700' : 'font-bold text-ink'
+                    )}
+                  >
+                    {n.title}
+                  </p>
                   {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500" />}
                 </div>
-                {n.body && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">{n.body}</p>}
+                {n.body && (
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">{n.body}</p>
+                )}
                 <div className="mt-1 flex items-end justify-between gap-2">
-                  <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{relativeTime(n.createdAt)}</span>
+                  <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                    {relativeTime(n.createdAt)}
+                  </span>
                   <ChannelDots channels={n.channels} />
                 </div>
               </div>
@@ -199,20 +235,34 @@ export function NotificationHistory() {
           <h2 className="section-title">All notifications</h2>
           <p className="text-xs text-slate-500">Delivery status across in-app, email, WhatsApp and push.</p>
         </div>
-        <button type="button" onClick={markAllRead} disabled={!unread} className="text-xs font-semibold text-brand-600 disabled:text-slate-300">
+        <button
+          type="button"
+          onClick={markAllRead}
+          disabled={!unread}
+          className="text-xs font-semibold text-brand-600 disabled:text-slate-300"
+        >
           Mark all read
         </button>
       </div>
       {loading && !notifications.length ? (
-        <div className="flex justify-center py-16"><Spinner /></div>
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
       ) : !notifications.length ? (
-        <EmptyState icon={Bell} title="Nothing here yet" description="Notifications will appear as soon as activity happens in your mess." />
+        <EmptyState
+          icon={Bell}
+          title="Nothing here yet"
+          description="Notifications will appear as soon as activity happens in your mess."
+        />
       ) : (
         <div className="divide-y divide-slate-100">
           {notifications.map((n) => (
             <div
               key={n._id}
-              className={cn('group flex cursor-pointer items-start gap-3 px-5 py-4 transition hover:bg-slate-50', !n.readAt && 'bg-brand-50/30')}
+              className={cn(
+                'group flex cursor-pointer items-start gap-3 px-5 py-4 transition hover:bg-slate-50',
+                !n.readAt && 'bg-brand-50/30'
+              )}
               onClick={() => {
                 markRead(n._id);
                 if (n.url) navigate(n.url);
@@ -221,8 +271,17 @@ export function NotificationHistory() {
               <TypeIcon type={n.type} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className={cn('text-sm', n.readAt ? 'font-semibold text-slate-700' : 'font-bold text-ink')}>{n.title}</p>
-                  <span className={cn('badge', `badge-${statusTone('open')}`)}>{TYPE_META[n.type]?.label || 'Update'}</span>
+                  <p
+                    className={cn(
+                      'text-sm',
+                      n.readAt ? 'font-semibold text-slate-700' : 'font-bold text-ink'
+                    )}
+                  >
+                    {n.title}
+                  </p>
+                  <span className={cn('badge', `badge-${statusTone('open')}`)}>
+                    {TYPE_META[n.type]?.label || 'Update'}
+                  </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">{n.body}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-wide text-slate-400">
@@ -231,7 +290,16 @@ export function NotificationHistory() {
                     const state = n.channels?.[ch];
                     if (!state || state.status === 'skipped') return null;
                     return (
-                      <span key={ch} className={cn(state.status === 'sent' ? 'text-emerald-600' : state.status === 'simulated' ? 'text-amber-600' : 'text-rose-500')}>
+                      <span
+                        key={ch}
+                        className={cn(
+                          state.status === 'sent'
+                            ? 'text-emerald-600'
+                            : state.status === 'simulated'
+                              ? 'text-amber-600'
+                              : 'text-rose-500'
+                        )}
+                      >
                         {ch}: {state.status}
                       </span>
                     );

@@ -27,16 +27,7 @@ const LoginEvent = require('./models/LoginEvent');
 const { ensureInvoice, recalcInvoice, applyLeaveAdjustment } = require('./services/billing');
 const { nextPlatformInvoiceNumber } = require('./services/platform');
 const { notify } = require('./services/notify');
-const {
-  addDays,
-  dateKey,
-  lastMonths,
-  monthKey,
-  startOfDay,
-  monthRange,
-} = require('./utils/dates');
-
-const DAY = 86400000;
+const { addDays, dateKey, lastMonths, monthKey, startOfDay, monthRange } = require('./utils/dates');
 
 function mondayOf(date) {
   const d = startOfDay(date);
@@ -45,8 +36,14 @@ function mondayOf(date) {
 }
 
 async function run() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Demo seeding is disabled in production. Use an isolated non-production database.');
+  }
   await connectDB();
   const force = process.argv.includes('--force');
+  if (force && process.env.MESSX_ALLOW_DESTRUCTIVE_SEED !== 'true') {
+    throw new Error('Destructive reseeding requires MESSX_ALLOW_DESTRUCTIVE_SEED=true.');
+  }
   const superadminEmail = String(process.env.DEMO_SUPERADMIN_EMAIL || 'superadmin@messx.app')
     .trim()
     .toLowerCase();
@@ -125,10 +122,14 @@ async function run() {
   settings.policies = {
     termsUrl: 'https://messx.app/terms',
     privacyUrl: 'https://messx.app/privacy',
-    refundPolicy: 'Monthly plans can be cancelled before the next renewal. Contact support for refund requests.',
+    refundPolicy:
+      'Monthly plans can be cancelled before the next renewal. Contact support for refund requests.',
     memberDataRetentionDays: 365,
   };
-  settings.maintenance = { enabled: false, message: 'MessX is undergoing scheduled maintenance. Please check back shortly.' };
+  settings.maintenance = {
+    enabled: false,
+    message: 'MessX is undergoing scheduled maintenance. Please check back shortly.',
+  };
   await settings.save();
 
   const starterPlan = await PlatformPlan.create({
@@ -140,7 +141,12 @@ async function run() {
     yearlyPrice: 14990,
     trialDays: 14,
     limits: { maxMembers: 100, maxMesses: 1, maxPlans: 3, maxStorageGb: 2 },
-    features: ['Up to 100 members', 'Billing and online payments', 'Leave and meal attendance', 'Email support'],
+    features: [
+      'Up to 100 members',
+      'Billing and online payments',
+      'Leave and meal attendance',
+      'Email support',
+    ],
     sortOrder: 1,
   });
   const growthPlan = await PlatformPlan.create({
@@ -229,12 +235,54 @@ async function run() {
 
   const today = startOfDay(new Date());
   const people = [
-    { name: 'Rahul Sharma', email: 'rahul@messx.app', phone: '+91 98111 22001', plan: standard, joinedDaysAgo: 190, status: 'active' },
-    { name: 'Priya Nair', email: 'priya@messx.app', phone: '+91 98111 22002', plan: premium, joinedDaysAgo: 120, status: 'active' },
-    { name: 'Aditya Verma', email: 'aditya@messx.app', phone: '+91 98111 22003', plan: standard, joinedDaysAgo: 75, status: 'active' },
-    { name: 'Sneha Kulkarni', email: 'sneha@messx.app', phone: '+91 98111 22004', plan: standard, joinedDaysAgo: 40, status: 'active' },
-    { name: 'Mohammed Irfan', email: 'irfan@messx.app', phone: '+91 98111 22005', plan: premium, joinedDaysAgo: 25, status: 'active' },
-    { name: 'Ananya Das', email: 'ananya@messx.app', phone: '+91 98111 22006', plan: standard, joinedDaysAgo: 200, status: 'inactive' },
+    {
+      name: 'Rahul Sharma',
+      email: 'rahul@messx.app',
+      phone: '+91 98111 22001',
+      plan: standard,
+      joinedDaysAgo: 190,
+      status: 'active',
+    },
+    {
+      name: 'Priya Nair',
+      email: 'priya@messx.app',
+      phone: '+91 98111 22002',
+      plan: premium,
+      joinedDaysAgo: 120,
+      status: 'active',
+    },
+    {
+      name: 'Aditya Verma',
+      email: 'aditya@messx.app',
+      phone: '+91 98111 22003',
+      plan: standard,
+      joinedDaysAgo: 75,
+      status: 'active',
+    },
+    {
+      name: 'Sneha Kulkarni',
+      email: 'sneha@messx.app',
+      phone: '+91 98111 22004',
+      plan: standard,
+      joinedDaysAgo: 40,
+      status: 'active',
+    },
+    {
+      name: 'Mohammed Irfan',
+      email: 'irfan@messx.app',
+      phone: '+91 98111 22005',
+      plan: premium,
+      joinedDaysAgo: 25,
+      status: 'active',
+    },
+    {
+      name: 'Ananya Das',
+      email: 'ananya@messx.app',
+      phone: '+91 98111 22006',
+      plan: standard,
+      joinedDaysAgo: 200,
+      status: 'inactive',
+    },
   ];
 
   const members = [];
@@ -388,7 +436,11 @@ async function run() {
     ['Upma, Banana, Tea', 'Rice, Chole, Beetroot salad, Roti', 'Dal makhani, Pulao, Roti, Gulab jamun'],
     ['Masala dosa, Chutney', 'Rice, Dal fry, Mix veg, Roti', 'Veg biryani, Raita, Papad'],
     ['Puri bhaji, Tea', 'Rice, Sambar, Beans poriyal, Roti', 'Fish fry (or paneer), Rice, Rasam'],
-    ['Sunday special: Chole bhature', 'Veg fried rice, Manchurian', 'Butter chicken / Paneer tikka, Naan, Salad'],
+    [
+      'Sunday special: Chole bhature',
+      'Veg fried rice, Manchurian',
+      'Butter chicken / Paneer tikka, Naan, Salad',
+    ],
   ];
   const thisMonday = mondayOf(today);
   for (let w = 0; w < 2; w += 1) {
@@ -432,12 +484,13 @@ async function run() {
   }
 
   // Complaints
-  const complaint = await Complaint.create({
+  await Complaint.create({
     mess: mess._id,
     member: members[3]._id,
     category: 'food_quality',
     subject: 'Dinner was cold on Tuesday',
-    description: 'The dal and rotis served at dinner on Tuesday were cold. Could we please keep the serving counter warm?',
+    description:
+      'The dal and rotis served at dinner on Tuesday were cold. Could we please keep the serving counter warm?',
     priority: 'medium',
     status: 'in_progress',
     messages: [
@@ -452,7 +505,8 @@ async function run() {
         author: owner._id,
         authorName: owner.name,
         authorRole: 'owner',
-        message: 'Thanks for flagging this. We have added a heating tray at the counter and spoken to the kitchen team.',
+        message:
+          'Thanks for flagging this. We have added a heating tray at the counter and spoken to the kitchen team.',
         at: addDays(today, -2),
       },
     ],
@@ -560,10 +614,34 @@ async function run() {
   });
 
   const greenPeople = [
-    { name: 'Kabir Shah', email: 'kabir@greenleaf.app', phone: '+91 98220 44111', joinedDaysAgo: 150, status: 'active' },
-    { name: 'Tara Menon', email: 'tara@greenleaf.app', phone: '+91 98220 44112', joinedDaysAgo: 90, status: 'active' },
-    { name: 'Dev Patel', email: 'dev@greenleaf.app', phone: '+91 98220 44113', joinedDaysAgo: 45, status: 'active' },
-    { name: 'Zoya Khan', email: 'zoya@greenleaf.app', phone: '+91 98220 44114', joinedDaysAgo: 20, status: 'suspended' },
+    {
+      name: 'Kabir Shah',
+      email: 'kabir@greenleaf.app',
+      phone: '+91 98220 44111',
+      joinedDaysAgo: 150,
+      status: 'active',
+    },
+    {
+      name: 'Tara Menon',
+      email: 'tara@greenleaf.app',
+      phone: '+91 98220 44112',
+      joinedDaysAgo: 90,
+      status: 'active',
+    },
+    {
+      name: 'Dev Patel',
+      email: 'dev@greenleaf.app',
+      phone: '+91 98220 44113',
+      joinedDaysAgo: 45,
+      status: 'active',
+    },
+    {
+      name: 'Zoya Khan',
+      email: 'zoya@greenleaf.app',
+      phone: '+91 98220 44114',
+      joinedDaysAgo: 20,
+      status: 'suspended',
+    },
   ];
   const greenMembers = [];
   for (const person of greenPeople) {
@@ -618,7 +696,13 @@ async function run() {
     });
     if (invoice) {
       // eslint-disable-next-line no-await-in-loop
-      await recordGreenCollection(greenMembers[i], invoice, i === 2 ? Math.round(invoice.totalAmount / 2) : invoice.totalAmount, addDays(today, -3 + i), i === 1 ? 'bank' : 'upi');
+      await recordGreenCollection(
+        greenMembers[i],
+        invoice,
+        i === 2 ? Math.round(invoice.totalAmount / 2) : invoice.totalAmount,
+        addDays(today, -3 + i),
+        i === 1 ? 'bank' : 'upi'
+      );
     }
   }
   await notify({
@@ -725,7 +809,17 @@ async function run() {
     suspendedReason: 'Awaiting business verification',
   });
 
-  const platformPayment = async ({ owner: paymentOwner, mess: paymentMess, plan, subscription, amount, when, status = 'success', method = 'manual', notes = '' }) => {
+  const platformPayment = async ({
+    owner: paymentOwner,
+    mess: paymentMess,
+    plan,
+    subscription,
+    amount,
+    when,
+    status = 'success',
+    method = 'manual',
+    notes = '',
+  }) => {
     const invoiceNumber = await nextPlatformInvoiceNumber();
     return PlatformPayment.create({
       invoiceNumber,
@@ -856,7 +950,8 @@ async function run() {
     owner: greenOwner._id,
     mess: greenMess._id,
     subject: 'WhatsApp reminders not reaching two members',
-    description: 'Two members are not receiving renewal reminders on WhatsApp. Can you check the phone number format?',
+    description:
+      'Two members are not receiving renewal reminders on WhatsApp. Can you check the phone number format?',
     category: 'technical',
     priority: 'urgent',
     status: 'in_progress',
@@ -866,14 +961,16 @@ async function run() {
         author: greenOwner._id,
         authorName: greenOwner.name,
         authorRole: 'owner',
-        message: 'Two members are not receiving renewal reminders on WhatsApp. Can you check the phone number format?',
+        message:
+          'Two members are not receiving renewal reminders on WhatsApp. Can you check the phone number format?',
         at: addDays(today, -1),
       },
       {
         author: superadmin._id,
         authorName: superadmin.name,
         authorRole: 'superadmin',
-        message: 'We found two numbers missing the country code. We have corrected the format and will monitor the next reminder run.',
+        message:
+          'We found two numbers missing the country code. We have corrected the format and will monitor the next reminder run.',
         at: addDays(today, -1),
       },
     ],
@@ -885,7 +982,8 @@ async function run() {
     owner: campusOwner._id,
     mess: campusMess._id,
     subject: 'Restore access after compliance review',
-    description: 'We have uploaded the requested documents and would like to restore owner and member access.',
+    description:
+      'We have uploaded the requested documents and would like to restore owner and member access.',
     category: 'account',
     priority: 'medium',
     status: 'resolved',
@@ -1054,9 +1152,36 @@ async function run() {
   ]);
 
   await LoginEvent.insertMany([
-    { user: superadmin._id, email: superadmin.email, role: 'superadmin', success: true, ip: '127.0.0.1', userAgent: 'Seed browser', createdAt: addDays(today, -2), updatedAt: addDays(today, -2) },
-    { user: owner._id, email: owner.email, role: 'owner', success: true, ip: '127.0.0.1', userAgent: 'Seed browser', createdAt: addDays(today, -1), updatedAt: addDays(today, -1) },
-    { user: members[0]._id, email: members[0].email, role: 'member', success: true, ip: '127.0.0.1', userAgent: 'Seed browser', createdAt: addDays(today, -1), updatedAt: addDays(today, -1) },
+    {
+      user: superadmin._id,
+      email: superadmin.email,
+      role: 'superadmin',
+      success: true,
+      ip: '127.0.0.1',
+      userAgent: 'Seed browser',
+      createdAt: addDays(today, -2),
+      updatedAt: addDays(today, -2),
+    },
+    {
+      user: owner._id,
+      email: owner.email,
+      role: 'owner',
+      success: true,
+      ip: '127.0.0.1',
+      userAgent: 'Seed browser',
+      createdAt: addDays(today, -1),
+      updatedAt: addDays(today, -1),
+    },
+    {
+      user: members[0]._id,
+      email: members[0].email,
+      role: 'member',
+      success: true,
+      ip: '127.0.0.1',
+      userAgent: 'Seed browser',
+      createdAt: addDays(today, -1),
+      updatedAt: addDays(today, -1),
+    },
     ...Array.from({ length: 5 }).map((_, i) => ({
       email: 'admin@evil.example',
       role: '',
@@ -1067,7 +1192,16 @@ async function run() {
       createdAt: addDays(today, -1) + i * 60000,
       updatedAt: addDays(today, -1) + i * 60000,
     })),
-    { email: 'nobody@messx.app', role: '', success: false, reason: 'Unknown email', ip: '198.51.100.8', userAgent: 'Seed browser', createdAt: addDays(today, -2), updatedAt: addDays(today, -2) },
+    {
+      email: 'nobody@messx.app',
+      role: '',
+      success: false,
+      reason: 'Unknown email',
+      ip: '198.51.100.8',
+      userAgent: 'Seed browser',
+      createdAt: addDays(today, -2),
+      updatedAt: addDays(today, -2),
+    },
   ]);
 
   await notify({
@@ -1084,7 +1218,9 @@ async function run() {
   console.log('  Owner:  owner@messx.app / password123');
   console.log('  Owner:  greenleaf@messx.app / password123');
   console.log('  Member: rahul@messx.app / member123');
-  console.log(`  Members: ${members.length + greenMembers.length + 3} across 3 messes, invoices in ${months.join(', ')}`);
+  console.log(
+    `  Members: ${members.length + greenMembers.length + 3} across 3 messes, invoices in ${months.join(', ')}`
+  );
   await mongoose.disconnect();
 }
 

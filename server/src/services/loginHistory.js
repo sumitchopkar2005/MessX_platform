@@ -4,7 +4,9 @@ async function recordLogin(req, { user = null, email, success, reason = '' }) {
   try {
     await LoginEvent.create({
       user: user?._id,
-      email: String(email || user?.email || '').toLowerCase().trim(),
+      email: String(email || user?.email || '')
+        .toLowerCase()
+        .trim(),
       role: user?.role || '',
       success: Boolean(success),
       reason,

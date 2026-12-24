@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Building2, ExternalLink, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
+import { ExternalLink, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
 import api, { errorMessage } from '../../lib/api';
 import { useApi } from '../../hooks/useApi';
-import {
-  Button,
-  ConfirmDialog,
-  Modal,
-  PageHeader,
-  SearchInput,
-  Tabs,
-  Textarea,
-} from '../../components/ui';
+import { Button, ConfirmDialog, Modal, PageHeader, SearchInput, Tabs, Textarea } from '../../components/ui';
 import { cn, formatDate, money } from '../../lib/utils';
 import { LoadingRows, NoRows, Pager, SbBadge, useDebounced } from './shared';
 
@@ -82,7 +74,12 @@ export default function AdminMesses() {
 
       <div className="card mb-5 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search mess, city, owner, email or phone…" className="lg:w-[380px]" />
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search mess, city, owner, email or phone…"
+            className="lg:w-[380px]"
+          />
           <Tabs tabs={STATUS_TABS} value={status} onChange={setStatus} className="w-fit" />
         </div>
       </div>
@@ -105,18 +102,39 @@ export default function AdminMesses() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && !data ? (
-                <tr><td colSpan="9"><LoadingRows rows={6} cols={6} /></td></tr>
+                <tr>
+                  <td colSpan="9">
+                    <LoadingRows rows={6} cols={6} />
+                  </td>
+                </tr>
               ) : error ? (
-                <tr><td colSpan="9" className="px-5 py-12 text-center text-sm text-rose-600">{error}</td></tr>
+                <tr>
+                  <td colSpan="9" className="px-5 py-12 text-center text-sm text-rose-600">
+                    {error}
+                  </td>
+                </tr>
               ) : !data?.items?.length ? (
-                <tr><td colSpan="9"><NoRows title="No messes found" description="Try a different search term or status filter." /></td></tr>
+                <tr>
+                  <td colSpan="9">
+                    <NoRows
+                      title="No messes found"
+                      description="Try a different search term or status filter."
+                    />
+                  </td>
+                </tr>
               ) : (
                 data.items.map((mess) => (
                   <tr key={mess._id} className="group transition hover:bg-slate-50/70">
                     <td className="px-5 py-3.5">
-                      <button type="button" onClick={() => navigate(`/admin/messes/${mess._id}`)} className="text-left">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/admin/messes/${mess._id}`)}
+                        className="text-left"
+                      >
                         <p className="text-sm font-bold text-ink hover:text-brand-600">{mess.name}</p>
-                        <p className="text-[11px] text-slate-500">{mess.city || 'No city'} · {mess.contactEmail || mess.owner?.email}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {mess.city || 'No city'} · {mess.contactEmail || mess.owner?.email}
+                        </p>
                       </button>
                     </td>
                     <td className="px-4 py-3.5">
@@ -127,21 +145,34 @@ export default function AdminMesses() {
                       <p className="text-sm font-bold text-ink">{mess.memberCount}</p>
                       <p className="text-[10px] text-slate-400">{mess.activeMembers} active</p>
                     </td>
-                    <td className="px-4 py-3.5 text-xs font-semibold text-slate-700">{money(mess.monthCollections)}</td>
-                    <td className={cn('px-4 py-3.5 text-xs font-semibold', mess.dues > 0 ? 'text-rose-600' : 'text-slate-400')}>
+                    <td className="px-4 py-3.5 text-xs font-semibold text-slate-700">
+                      {money(mess.monthCollections)}
+                    </td>
+                    <td
+                      className={cn(
+                        'px-4 py-3.5 text-xs font-semibold',
+                        mess.dues > 0 ? 'text-rose-600' : 'text-slate-400'
+                      )}
+                    >
                       {money(mess.dues)}
                     </td>
                     <td className="px-4 py-3.5">
                       {mess.subscription ? (
                         <>
-                          <p className="text-xs font-semibold text-slate-700">{mess.subscription.plan?.name}</p>
-                          <p className="text-[10px] capitalize text-slate-400">{mess.subscription.status} · {mess.subscription.billingCycle}</p>
+                          <p className="text-xs font-semibold text-slate-700">
+                            {mess.subscription.plan?.name}
+                          </p>
+                          <p className="text-[10px] capitalize text-slate-400">
+                            {mess.subscription.status} · {mess.subscription.billingCycle}
+                          </p>
                         </>
                       ) : (
                         <span className="text-[11px] text-amber-600">No active plan</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5"><SbBadge status={mess.status} /></td>
+                    <td className="px-4 py-3.5">
+                      <SbBadge status={mess.status} />
+                    </td>
                     <td className="px-4 py-3.5 text-[11px] text-slate-500">{formatDate(mess.createdAt)}</td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center justify-end gap-1">
@@ -204,8 +235,14 @@ export default function AdminMesses() {
         subtitle={statusModal?.name}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setStatusModal(null)}>Cancel</Button>
-            <Button variant={statusModal?.nextStatus === 'active' ? 'brand' : 'danger'} loading={saving} onClick={applyStatus}>
+            <Button variant="ghost" onClick={() => setStatusModal(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant={statusModal?.nextStatus === 'active' ? 'brand' : 'danger'}
+              loading={saving}
+              onClick={applyStatus}
+            >
               {statusModal?.nextStatus === 'active' ? 'Restore access' : 'Suspend mess'}
             </Button>
           </>

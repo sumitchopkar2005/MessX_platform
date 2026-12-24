@@ -89,7 +89,8 @@ router.post(
     if (!message) throw new ApiError(400, 'Message is required');
     const ticket = await SupportTicket.findOne({ _id: req.params.id, owner: req.user._id });
     if (!ticket) throw new ApiError(404, 'Ticket not found');
-    if (ticket.status === 'closed') throw new ApiError(400, 'This ticket is closed. Create a new ticket for further help.');
+    if (ticket.status === 'closed')
+      throw new ApiError(400, 'This ticket is closed. Create a new ticket for further help.');
 
     ticket.messages.push({
       author: req.user._id,

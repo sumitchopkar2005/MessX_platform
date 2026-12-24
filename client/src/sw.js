@@ -1,7 +1,7 @@
 /* MessX service worker: app-shell precache, offline API fallback, push + click handling */
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { clientsClaim } from 'workbox-core';
 
@@ -16,14 +16,11 @@ registerRoute(
   })
 );
 
-registerRoute(
-  ({ url, request }) => request.method === 'GET' && url.pathname.startsWith('/api/'),
-  new NetworkFirst({
-    cacheName: 'messx-api',
-    networkTimeoutSeconds: 4,
-    plugins: [new ExpirationPlugin({ maxEntries: 80, maxAgeSeconds: 24 * 60 * 60 })],
-  })
-);
+// API responses can contain private tenant data. Keep them out of Cache Storage,
+// including caches created by earlier service worker versions.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('messx-api'));
+});
 
 registerRoute(
   ({ url }) => url.pathname.startsWith('/uploads/'),

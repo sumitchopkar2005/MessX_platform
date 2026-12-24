@@ -9,7 +9,7 @@ const Complaint = require('../models/Complaint');
 const MealRecord = require('../models/MealRecord');
 const { protect, requireRole } = require('../middleware/auth');
 const { asyncHandler, ApiError, round2 } = require('../utils/helpers');
-const { dateKey, lastMonths, monthKey, monthLabel, monthRange, startOfDay } = require('../utils/dates');
+const { dateKey, lastMonths, monthLabel, monthRange, startOfDay } = require('../utils/dates');
 
 const router = express.Router();
 router.use(protect);
@@ -67,7 +67,6 @@ router.get(
       collectedAgg,
       billedAgg,
       outstandingAgg,
-      expenseAgg,
       paymentsByMonth,
       expensesByMonth,
       joinsByMonth,
@@ -97,10 +96,6 @@ router.get(
       Invoice.aggregate([
         { $match: { mess: messId, status: { $in: ['pending', 'partial', 'overdue'] } } },
         { $group: { _id: null, due: { $sum: { $subtract: ['$totalAmount', '$paidAmount'] } } } },
-      ]),
-      Expense.aggregate([
-        { $match: { mess: messId, date: { $gte: monthStart, $lte: monthEnd } } },
-        { $group: { _id: null, total: { $sum: '$amount' } } },
       ]),
       Payment.aggregate([
         { $match: { mess: messId, status: 'approved', reviewedAt: { $gte: trendStart } } },

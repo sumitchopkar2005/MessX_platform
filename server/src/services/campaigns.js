@@ -12,7 +12,9 @@ const TYPE_TO_NOTIFICATION = {
 
 async function resolveRecipients(campaign) {
   if (campaign.audience === 'all_members') {
-    return User.find({ role: 'member', status: 'active' }).select('name email phone role mess notificationPrefs fcmTokens');
+    return User.find({ role: 'member', status: 'active' }).select(
+      'name email phone role mess notificationPrefs fcmTokens'
+    );
   }
   if (campaign.audience === 'selected_messes') {
     return User.find({
@@ -35,7 +37,9 @@ async function sendCampaign(campaign, actorId = null) {
 
   try {
     const recipients = await resolveRecipients(campaign);
-    const channels = (campaign.channels || []).filter((c) => ['inapp', 'email', 'whatsapp', 'push'].includes(c));
+    const channels = (campaign.channels || []).filter((c) =>
+      ['inapp', 'email', 'whatsapp', 'push'].includes(c)
+    );
     if (!channels.length) channels.push('inapp');
 
     const type = TYPE_TO_NOTIFICATION[campaign.type] || 'platform_announcement';

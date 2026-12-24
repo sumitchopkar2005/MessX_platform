@@ -93,7 +93,10 @@ router.patch(
   '/support/:id',
   asyncHandler(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) throw new ApiError(400, 'Invalid ticket id');
-    const ticket = await SupportTicket.findById(req.params.id).populate('owner', 'name email notificationPrefs fcmTokens');
+    const ticket = await SupportTicket.findById(req.params.id).populate(
+      'owner',
+      'name email notificationPrefs fcmTokens'
+    );
     if (!ticket) throw new ApiError(404, 'Ticket not found');
     const body = req.body;
     const previousStatus = ticket.status;
@@ -105,7 +108,8 @@ router.patch(
       ticket.status = body.status;
     }
     if (body.priority !== undefined) {
-      if (!['low', 'medium', 'high', 'urgent'].includes(body.priority)) throw new ApiError(400, 'Invalid priority');
+      if (!['low', 'medium', 'high', 'urgent'].includes(body.priority))
+        throw new ApiError(400, 'Invalid priority');
       ticket.priority = body.priority;
     }
     if (body.assignedTo !== undefined) {
@@ -160,7 +164,10 @@ router.post(
     if (!mongoose.isValidObjectId(req.params.id)) throw new ApiError(400, 'Invalid ticket id');
     const message = String(req.body.message || '').trim();
     if (!message) throw new ApiError(400, 'Reply message is required');
-    const ticket = await SupportTicket.findById(req.params.id).populate('owner', 'name email notificationPrefs fcmTokens');
+    const ticket = await SupportTicket.findById(req.params.id).populate(
+      'owner',
+      'name email notificationPrefs fcmTokens'
+    );
     if (!ticket) throw new ApiError(404, 'Ticket not found');
 
     ticket.messages.push({

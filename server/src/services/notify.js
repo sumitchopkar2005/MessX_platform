@@ -41,10 +41,14 @@ async function notify(options) {
     whatsappText,
   } = options;
 
-  const recipient = user && user.notificationPrefs !== undefined ? user : await User.findById(user?._id || user);
+  const recipient =
+    user && user.notificationPrefs !== undefined ? user : await User.findById(user?._id || user);
   if (!recipient) return null;
 
-  const prefs = { ...DEFAULT_PREFS, ...(recipient.notificationPrefs?.toObject?.() || recipient.notificationPrefs || {}) };
+  const prefs = {
+    ...DEFAULT_PREFS,
+    ...(recipient.notificationPrefs?.toObject?.() || recipient.notificationPrefs || {}),
+  };
   const requested = new Set(channels);
   const canEmail = Boolean(recipient.email);
   const canWhatsapp = Boolean(recipient.phone);
@@ -61,9 +65,27 @@ async function notify(options) {
     campaign,
     channels: {
       inapp: resolveChannelState('inapp', prefs.inapp, recipient, requested.has('inapp')),
-      push: resolveChannelState('push', prefs.push, recipient, requested.has('push'), canPush ? null : 'No device registered'),
-      email: resolveChannelState('email', prefs.email, recipient, requested.has('email'), canEmail ? null : 'No email address'),
-      whatsapp: resolveChannelState('whatsapp', prefs.whatsapp, recipient, requested.has('whatsapp'), canWhatsapp ? null : 'No phone number'),
+      push: resolveChannelState(
+        'push',
+        prefs.push,
+        recipient,
+        requested.has('push'),
+        canPush ? null : 'No device registered'
+      ),
+      email: resolveChannelState(
+        'email',
+        prefs.email,
+        recipient,
+        requested.has('email'),
+        canEmail ? null : 'No email address'
+      ),
+      whatsapp: resolveChannelState(
+        'whatsapp',
+        prefs.whatsapp,
+        recipient,
+        requested.has('whatsapp'),
+        canWhatsapp ? null : 'No phone number'
+      ),
     },
   });
 
@@ -98,7 +120,10 @@ async function notify(options) {
         .then((res) => {
           updates['channels.push'] = { status: res.status, at: new Date(), error: res.error };
           if (res.invalidTokens?.length) {
-            User.updateOne({ _id: recipient._id }, { $pull: { fcmTokens: { token: { $in: res.invalidTokens } } } }).catch(() => {});
+            User.updateOne(
+              { _id: recipient._id },
+              { $pull: { fcmTokens: { token: { $in: res.invalidTokens } } } }
+            ).catch(() => {});
           }
         })
     );
@@ -113,7 +138,12 @@ async function notify(options) {
     });
     jobs.push(
       emailProvider
-        .sendEmail({ to: recipient.email, subject: emailSubject || title, html, text: `${title}\n\n${body}\n\n${clientUrl(url)}` })
+        .sendEmail({
+          to: recipient.email,
+          subject: emailSubject || title,
+          html,
+          text: `${title}\n\n${body}\n\n${clientUrl(url)}`,
+        })
         .then((res) => {
           updates['channels.email'] = { status: res.status, at: new Date(), error: res.error };
         })

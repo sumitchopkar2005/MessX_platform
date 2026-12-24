@@ -26,7 +26,10 @@ router.post(
     const mess = await Mess.findById(req.user.mess);
     const noticeDays = mess?.settings?.leavePolicy?.minNoticeDays || 0;
     if (noticeDays > 0 && daysBetween(startOfDay(new Date()), start) < noticeDays) {
-      throw new ApiError(400, `Leave must be applied at least ${noticeDays} day(s) in advance as per mess policy`);
+      throw new ApiError(
+        400,
+        `Leave must be applied at least ${noticeDays} day(s) in advance as per mess policy`
+      );
     }
 
     const overlap = await Leave.findOne({
@@ -134,7 +137,8 @@ router.post(
     try {
       const result = await applyLeaveAdjustment(leave);
       if (result.applied) appliedInfo = ` A billing adjustment of ${leave.adjustmentAmount} was applied.`;
-      else if (result.deferred) appliedInfo = ` A billing adjustment of ${leave.adjustmentAmount} will be applied on this month's invoice.`;
+      else if (result.deferred)
+        appliedInfo = ` A billing adjustment of ${leave.adjustmentAmount} will be applied on this month's invoice.`;
     } catch (err) {
       console.error('[leave] adjustment failed:', err.message);
     }

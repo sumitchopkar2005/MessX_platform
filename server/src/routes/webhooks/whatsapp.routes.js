@@ -9,7 +9,9 @@ const DEFAULT_RETENTION_DAYS = 30;
 function safeEqual(actual, expected) {
   const actualBuffer = Buffer.from(String(actual || ''));
   const expectedBuffer = Buffer.from(String(expected || ''));
-  return actualBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(actualBuffer, expectedBuffer);
+  return (
+    actualBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(actualBuffer, expectedBuffer)
+  );
 }
 
 function getRetentionDays() {

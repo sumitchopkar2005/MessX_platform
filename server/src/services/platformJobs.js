@@ -19,7 +19,9 @@ async function retryMongoRead(read) {
       return await read();
     } catch (error) {
       if (!isTransientMongoReadError(error) || attempt >= MAX_READ_ATTEMPTS) throw error;
-      console.warn(`[platform-jobs] transient MongoDB read failure; retry ${attempt + 1}/${MAX_READ_ATTEMPTS}`);
+      console.warn(
+        `[platform-jobs] transient MongoDB read failure; retry ${attempt + 1}/${MAX_READ_ATTEMPTS}`
+      );
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
     }
   }

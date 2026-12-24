@@ -50,9 +50,23 @@ export default function AdminRevenue() {
   }, [data, period]);
 
   if (loading && !data) {
-    return <div><PageHeader eyebrow="Revenue" title="Revenue intelligence" /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="card h-28"><Skeleton className="h-full w-full" /></div>)}</div></div>;
+    return (
+      <div>
+        <PageHeader eyebrow="Revenue" title="Revenue intelligence" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="card h-28">
+              <Skeleton className="h-full w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
-  if (error || !data) return <div className="card p-8 text-center text-sm text-rose-600">{error || 'Could not load revenue'}</div>;
+  if (error || !data)
+    return (
+      <div className="card p-8 text-center text-sm text-rose-600">{error || 'Could not load revenue'}</div>
+    );
 
   const { summary } = data;
 
@@ -62,19 +76,51 @@ export default function AdminRevenue() {
         eyebrow="Revenue"
         title="Revenue intelligence"
         subtitle="MessX subscription income and member collections — deliberately separated, never blended."
-        actions={<Button variant="brand" icon={ReceiptText} onClick={() => navigate('/admin/payments')}>Open payments</Button>}
+        actions={
+          <Button variant="brand" icon={ReceiptText} onClick={() => navigate('/admin/payments')}>
+            Open payments
+          </Button>
+        }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Platform revenue" value={money(summary.totalPlatform)} hint="Lifetime successful MessX invoices" icon={BadgeIndianRupee} tone="brand" />
-        <StatCard label="This month" value={money(summary.thisMonth)} hint={`${money(summary.thisYear)} this year`} icon={CircleDollarSign} tone="green" />
-        <StatCard label="Mess collections" value={money(summary.totalCollections)} hint="Member payments, not MessX revenue" icon={Wallet} tone="teal" />
-        <StatCard label="Successful payments" value={summary.successfulPayments} hint={`${money(summary.pending)} pending · ${money(summary.failed)} failed`} icon={ReceiptText} tone="ink" />
+        <StatCard
+          label="Platform revenue"
+          value={money(summary.totalPlatform)}
+          hint="Lifetime successful MessX invoices"
+          icon={BadgeIndianRupee}
+          tone="brand"
+        />
+        <StatCard
+          label="This month"
+          value={money(summary.thisMonth)}
+          hint={`${money(summary.thisYear)} this year`}
+          icon={CircleDollarSign}
+          tone="green"
+        />
+        <StatCard
+          label="Mess collections"
+          value={money(summary.totalCollections)}
+          hint="Member payments, not MessX revenue"
+          icon={Wallet}
+          tone="teal"
+        />
+        <StatCard
+          label="Successful payments"
+          value={summary.successfulPayments}
+          hint={`${money(summary.pending)} pending · ${money(summary.failed)} failed`}
+          icon={ReceiptText}
+          tone="ink"
+        />
       </div>
 
       <div className="flex items-start gap-2 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-3 text-xs leading-relaxed text-teal-800">
         <Wallet className="mt-0.5 h-4 w-4 shrink-0" />
-        <p><span className="font-bold">Accounting note:</span> platform revenue is money paid to MessX for owner subscriptions. Mess collections are member-to-mess payments and are shown here only for ecosystem visibility.</p>
+        <p>
+          <span className="font-bold">Accounting note:</span> platform revenue is money paid to MessX for
+          owner subscriptions. Mess collections are member-to-mess payments and are shown here only for
+          ecosystem visibility.
+        </p>
       </div>
 
       <Panel
@@ -86,19 +132,49 @@ export default function AdminRevenue() {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={series} margin={{ top: 4, right: 15, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={(v) => compactNumber(v)} width={48} />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 10, fill: '#94a3b8' }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 10, fill: '#94a3b8' }}
+                tickFormatter={(v) => compactNumber(v)}
+                width={48}
+              />
               <Tooltip content={<ChartTip />} />
               <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
-              <Line type="monotone" dataKey="platform" name="MessX platform revenue" stroke="#f97316" strokeWidth={2.5} dot={{ r: 2.5 }} />
-              <Line type="monotone" dataKey="collections" name="Mess collections" stroke="#0d9488" strokeWidth={2} dot={{ r: 2 }} />
+              <Line
+                type="monotone"
+                dataKey="platform"
+                name="MessX platform revenue"
+                stroke="#f97316"
+                strokeWidth={2.5}
+                dot={{ r: 2.5 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="collections"
+                name="Mess collections"
+                stroke="#0d9488"
+                strokeWidth={2}
+                dot={{ r: 2 }}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-3">
-        <Panel className="xl:col-span-2" title="Platform revenue by period" subtitle="Invoiced subscription revenue only." bodyClass="overflow-x-auto">
+        <Panel
+          className="xl:col-span-2"
+          title="Platform revenue by period"
+          subtitle="Invoiced subscription revenue only."
+          bodyClass="overflow-x-auto"
+        >
           <table className="w-full min-w-[500px]">
             <thead className="table-head">
               <tr>
@@ -116,7 +192,9 @@ export default function AdminRevenue() {
                     <td className="px-5 py-3 text-xs font-semibold text-ink">{row.label}</td>
                     <td className="px-4 py-3 text-right text-xs font-bold text-ink">{money(row.platform)}</td>
                     <td className="px-4 py-3 text-right text-xs text-slate-600">{money(row.collections)}</td>
-                    <td className="px-4 py-3 text-right text-[11px] text-slate-400">{total ? `${Math.round((row.platform / total) * 100)}%` : '—'}</td>
+                    <td className="px-4 py-3 text-right text-[11px] text-slate-400">
+                      {total ? `${Math.round((row.platform / total) * 100)}%` : '—'}
+                    </td>
                   </tr>
                 );
               })}
@@ -129,22 +207,40 @@ export default function AdminRevenue() {
             {data.methods.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={data.methods} dataKey="amount" nameKey="method" innerRadius={50} outerRadius={78} paddingAngle={3}>
-                    {data.methods.map((entry, index) => <Cell key={entry.method} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
+                  <Pie
+                    data={data.methods}
+                    dataKey="amount"
+                    nameKey="method"
+                    innerRadius={50}
+                    outerRadius={78}
+                    paddingAngle={3}
+                  >
+                    {data.methods.map((entry, index) => (
+                      <Cell key={entry.method} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
                   </Pie>
                   <Tooltip formatter={(value, name) => [money(value), METHOD_LABELS[name] || name]} />
                 </PieChart>
               </ResponsiveContainer>
-            ) : <div className="flex h-full items-center justify-center text-xs text-slate-400">No successful payments yet</div>}
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No successful payments yet
+              </div>
+            )}
           </div>
           <div className="space-y-2 px-5 pb-5">
             {data.methods.map((method, index) => (
               <div key={method.method} className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-2 text-slate-600">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
+                  />
                   {METHOD_LABELS[method.method] || method.method}
                 </span>
-                <span className="font-semibold text-ink">{money(method.amount)} <span className="font-normal text-slate-400">({method.count})</span></span>
+                <span className="font-semibold text-ink">
+                  {money(method.amount)} <span className="font-normal text-slate-400">({method.count})</span>
+                </span>
               </div>
             ))}
           </div>
@@ -152,34 +248,59 @@ export default function AdminRevenue() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Top revenue owners" subtitle="Highest lifetime platform contribution." bodyClass="divide-y divide-slate-100">
-          {data.topOwners.length ? data.topOwners.map((owner, index) => (
-            <div key={owner._id} className="flex items-center gap-3 px-5 py-3.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-bold text-slate-500">{index + 1}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-ink">{owner.name}</p>
-                <p className="truncate text-[10px] text-slate-400">{owner.email} · {owner.count} payment{owner.count === 1 ? '' : 's'}</p>
+        <Panel
+          title="Top revenue owners"
+          subtitle="Highest lifetime platform contribution."
+          bodyClass="divide-y divide-slate-100"
+        >
+          {data.topOwners.length ? (
+            data.topOwners.map((owner, index) => (
+              <div key={owner._id} className="flex items-center gap-3 px-5 py-3.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-bold text-slate-500">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-ink">{owner.name}</p>
+                  <p className="truncate text-[10px] text-slate-400">
+                    {owner.email} · {owner.count} payment{owner.count === 1 ? '' : 's'}
+                  </p>
+                </div>
+                <span className="text-xs font-bold text-ink">{money(owner.total)}</span>
               </div>
-              <span className="text-xs font-bold text-ink">{money(owner.total)}</span>
-            </div>
-          )) : <NoRows title="No owner revenue yet" />}
+            ))
+          ) : (
+            <NoRows title="No owner revenue yet" />
+          )}
         </Panel>
 
-        <Panel title="Payment exceptions" subtitle="Amounts requiring reconciliation." bodyClass="p-5 space-y-3">
+        <Panel
+          title="Payment exceptions"
+          subtitle="Amounts requiring reconciliation."
+          bodyClass="p-5 space-y-3"
+        >
           {[
             ['Pending', summary.pending, 'amber'],
             ['Failed', summary.failed, 'red'],
             ['Refunded', summary.refunded, 'slate'],
           ].map(([label, value, tone]) => (
-            <div key={label} className="flex items-center justify-between rounded-xl border border-slate-200 p-3.5">
+            <div
+              key={label}
+              className="flex items-center justify-between rounded-xl border border-slate-200 p-3.5"
+            >
               <div className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${tone === 'red' ? 'bg-rose-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-slate-400'}`} />
+                <span
+                  className={`h-2 w-2 rounded-full ${tone === 'red' ? 'bg-rose-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-slate-400'}`}
+                />
                 <span className="text-xs font-semibold text-slate-700">{label}</span>
               </div>
               <span className="text-sm font-extrabold text-ink">{money(value)}</span>
             </div>
           ))}
-          <button type="button" onClick={() => navigate('/admin/payments')} className="flex items-center gap-1 pt-1 text-xs font-semibold text-brand-600">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/payments')}
+            className="flex items-center gap-1 pt-1 text-xs font-semibold text-brand-600"
+          >
             Reconcile in payments <ArrowUpRight className="h-3 w-3" />
           </button>
         </Panel>
@@ -190,12 +311,37 @@ export default function AdminRevenue() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={series.slice(-6)} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={(v) => compactNumber(v)} width={48} />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 10, fill: '#94a3b8' }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 10, fill: '#94a3b8' }}
+                tickFormatter={(v) => compactNumber(v)}
+                width={48}
+              />
               <Tooltip content={<ChartTip />} />
               <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
-              <Bar dataKey="platform" name="Platform revenue" stackId="a" fill="#f97316" radius={[0, 0, 0, 0]} maxBarSize={48} />
-              <Bar dataKey="collections" name="Mess collections" stackId="a" fill="#0d9488" radius={[4, 4, 0, 0]} maxBarSize={48} />
+              <Bar
+                dataKey="platform"
+                name="Platform revenue"
+                stackId="a"
+                fill="#f97316"
+                radius={[0, 0, 0, 0]}
+                maxBarSize={48}
+              />
+              <Bar
+                dataKey="collections"
+                name="Mess collections"
+                stackId="a"
+                fill="#0d9488"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={48}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -23,7 +23,12 @@ const supportTicketSchema = new mongoose.Schema(
       default: 'other',
     },
     priority: { type: String, enum: ['low', 'medium', 'high', 'urgent'], default: 'medium' },
-    status: { type: String, enum: ['open', 'in_progress', 'waiting', 'resolved', 'closed'], default: 'open', index: true },
+    status: {
+      type: String,
+      enum: ['open', 'in_progress', 'waiting', 'resolved', 'closed'],
+      default: 'open',
+      index: true,
+    },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     messages: { type: [supportMessageSchema], default: [] },
     resolutionNote: { type: String, default: '' },

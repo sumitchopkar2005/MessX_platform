@@ -82,7 +82,11 @@ const PAGE_TITLES = [
 ];
 
 function currentTitle(pathname) {
-  return PAGE_TITLES.find(([path]) => pathname === path || (path.endsWith('/') ? pathname.startsWith(path) : pathname === path))?.[1] || 'Platform overview';
+  return (
+    PAGE_TITLES.find(
+      ([path]) => pathname === path || (path.endsWith('/') ? pathname.startsWith(path) : pathname === path)
+    )?.[1] || 'Platform overview'
+  );
 }
 
 function AdminAccount() {
@@ -113,7 +117,9 @@ function AdminAccount() {
             <div className="border-b border-slate-100 px-3 py-2.5">
               <p className="truncate text-sm font-bold text-ink">{user?.name}</p>
               <p className="truncate text-xs text-slate-500">{user?.email}</p>
-              <Badge status="brand" tone="brand" className="mt-2">Platform control</Badge>
+              <Badge status="brand" tone="brand" className="mt-2">
+                Platform control
+              </Badge>
             </div>
             <button
               type="button"
@@ -153,13 +159,17 @@ function AdminSidebar({ onNavigate }) {
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-300">
             <ShieldCheck className="h-3.5 w-3.5" /> SuperAdmin console
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-white/45">Full control across every mess, owner, member and subscription.</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-white/45">
+            Full control across every mess, owner, member and subscription.
+          </p>
         </div>
       </div>
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4 no-scrollbar">
         {ADMIN_NAV.map((group) => (
           <div key={group.label}>
-            <div className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white/25">{group.label}</div>
+            <div className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white/25">
+              {group.label}
+            </div>
             <div className="space-y-0.5">
               {group.items.map((item) => (
                 <NavLink
@@ -227,7 +237,10 @@ export default function AdminLayout() {
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink-950/55 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div
+            className="absolute inset-0 bg-ink-950/55 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
           <aside className="absolute inset-y-0 left-0 w-[274px] animate-pop bg-ink">
             <div className="surface-grid h-full bg-ink-900">
               <button
@@ -260,7 +273,9 @@ export default function AdminLayout() {
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                   <ClipboardList className="h-3 w-3" /> Platform control
                 </div>
-                <h1 className="text-[17px] font-extrabold tracking-tight text-ink">{currentTitle(location.pathname)}</h1>
+                <h1 className="text-[17px] font-extrabold tracking-tight text-ink">
+                  {currentTitle(location.pathname)}
+                </h1>
               </div>
             </div>
             <div className="flex items-center gap-2">

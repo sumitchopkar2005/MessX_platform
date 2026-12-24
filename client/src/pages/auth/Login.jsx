@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, UtensilsCrossed } from 'lucide-react';
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { Button } from '../../components/ui';
@@ -15,38 +24,53 @@ function AuthShell({ children }) {
         <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl" />
         <div className="relative">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500 text-xl font-extrabold text-white shadow-glow">M</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500 text-xl font-extrabold text-white shadow-glow">
+              M
+            </span>
             <div>
-              <div className="text-2xl font-extrabold tracking-tight">MessX<span className="text-brand-500">.</span></div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">Mess operations CRM</div>
+              <div className="text-2xl font-extrabold tracking-tight">
+                MessX<span className="text-brand-500">.</span>
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                Mess operations CRM
+              </div>
             </div>
           </div>
           <h2 className="mt-16 max-w-md text-[38px] font-extrabold leading-[1.08] tracking-tight">
             The digital operating system for your mess.
           </h2>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/50">
-            Billing, payments, leave, menus and member communication — run everything from one calm, premium workspace.
+            Billing, payments, leave, menus and member communication — run everything from one calm, premium
+            workspace.
           </p>
         </div>
 
         <div className="relative mt-12 space-y-3">
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300"><ShieldCheck className="h-4 w-4" /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+              <ShieldCheck className="h-4 w-4" />
+            </span>
             <div>
               <p className="text-sm font-semibold">Payment verified</p>
               <p className="text-xs text-white/40">Rahul paid ₹4,500 for November · receipt issued</p>
             </div>
-            <span className="ml-auto rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Approved</span>
+            <span className="ml-auto rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+              Approved
+            </span>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/20 text-brand-300"><UtensilsCrossed className="h-4 w-4" /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/20 text-brand-300">
+              <UtensilsCrossed className="h-4 w-4" />
+            </span>
             <div>
               <p className="text-sm font-semibold">This week’s menu is live</p>
               <p className="text-xs text-white/40">Notified 5 members on app, email and WhatsApp</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300"><Sparkles className="h-4 w-4" /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
+              <Sparkles className="h-4 w-4" />
+            </span>
             <div>
               <p className="text-sm font-semibold">Leave adjustment applied</p>
               <p className="text-xs text-white/40">3 days approved · ₹450 deducted from the bill</p>
@@ -81,7 +105,9 @@ export default function Login() {
     try {
       const user = await login(form.email.trim(), form.password);
       toast.success(`Welcome back, ${user.name.split(' ')[0]}`);
-      navigate(user.role === 'superadmin' ? '/admin' : user.role === 'owner' ? '/owner' : '/app', { replace: true });
+      navigate(user.role === 'superadmin' ? '/admin' : user.role === 'owner' ? '/owner' : '/app', {
+        replace: true,
+      });
     } catch (err) {
       setError(errorMessage(err, 'Could not sign in'));
     } finally {
@@ -97,8 +123,12 @@ export default function Login() {
   return (
     <AuthShell>
       <div className="mb-8 flex items-center gap-3 lg:hidden">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-lg font-extrabold text-white shadow-glow">M</span>
-        <div className="text-xl font-extrabold tracking-tight">MessX<span className="text-brand-500">.</span></div>
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-lg font-extrabold text-white shadow-glow">
+          M
+        </span>
+        <div className="text-xl font-extrabold tracking-tight">
+          MessX<span className="text-brand-500">.</span>
+        </div>
       </div>
       <div className="mb-8">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-600">Welcome back</p>
@@ -146,7 +176,11 @@ export default function Login() {
           </div>
         </label>
 
-        {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">{error}</div>}
+        {error && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            {error}
+          </div>
+        )}
 
         <Button type="submit" variant="brand" loading={loading} className="w-full py-3">
           Sign in <ArrowRight className="h-4 w-4" />
@@ -155,7 +189,9 @@ export default function Login() {
 
       <p className="mt-5 text-center text-xs text-slate-500">
         New mess owner?{' '}
-        <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">Create your mess</Link>
+        <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">
+          Create your mess
+        </Link>
       </p>
 
       <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4">
@@ -185,7 +221,9 @@ export default function Login() {
             <span className="flex items-center gap-1.5 text-xs font-bold text-brand-700">
               <ShieldCheck className="h-3.5 w-3.5" /> SuperAdmin
             </span>
-            <span className="block truncate text-[11px] text-brand-600/70">superadmin@messx.app · full platform control</span>
+            <span className="block truncate text-[11px] text-brand-600/70">
+              superadmin@messx.app · full platform control
+            </span>
           </button>
         </div>
       </div>

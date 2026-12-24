@@ -6,7 +6,7 @@ const Payment = require('../models/Payment');
 const Leave = require('../models/Leave');
 const MealRecord = require('../models/MealRecord');
 const { protect, requireRole } = require('../middleware/auth');
-const { asyncHandler, ApiError, requireFields } = require('../utils/helpers');
+const { asyncHandler, ApiError, requireFields, validatePassword } = require('../utils/helpers');
 const { createMember } = require('../services/members');
 const { notify } = require('../services/notify');
 const { ensureInvoice } = require('../services/billing');
@@ -38,7 +38,9 @@ router.get(
       { $match: { mess: req.user.mess, status: { $in: ['pending', 'partial', 'overdue'] } } },
       { $group: { _id: '$member', due: { $sum: { $subtract: ['$totalAmount', '$paidAmount'] } } } },
     ]);
-    const dueMap = Object.fromEntries(dues.map((d) => [String(d._id), Math.max(0, Math.round(d.due * 100) / 100)]));
+    const dueMap = Object.fromEntries(
+      dues.map((d) => [String(d._id), Math.max(0, Math.round(d.due * 100) / 100)])
+    );
 
     res.json({
       members: members.map((m) => {
@@ -54,6 +56,9 @@ router.post(
   '/',
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['name', 'email']);
+    if (req.body.password && !validatePassword(req.body.password)) {
+      throw new ApiError(400, 'Password must be between 10 and 128 characters');
+    }
     const plan = await validatePlan(req.body.plan, req.user.mess);
     const { member, tempPassword } = await createMember({
       mess: { _id: req.user.mess },
@@ -170,7 +175,8 @@ router.patch(
   '/:id/status',
   asyncHandler(async (req, res) => {
     const { status } = req.body;
-    if (!['active', 'inactive'].includes(status)) throw new ApiError(400, 'Status must be active or inactive');
+    if (!['active', 'inactive'].includes(status))
+      throw new ApiError(400, 'Status must be active or inactive');
     const member = await User.findOne({ _id: req.params.id, mess: req.user.mess, role: 'member' });
     if (!member) throw new ApiError(404, 'Member not found');
 
@@ -195,7 +201,8 @@ router.post(
   '/:id/reset-password',
   asyncHandler(async (req, res) => {
     const { password } = req.body;
-    if (!password || password.length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+    if (!validatePassword(password))
+      throw new ApiError(400, 'Password must be between 10 and 128 characters');
     const member = await User.findOne({ _id: req.params.id, mess: req.user.mess, role: 'member' });
     if (!member) throw new ApiError(404, 'Member not found');
     member.password = password;

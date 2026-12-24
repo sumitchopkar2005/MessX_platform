@@ -52,7 +52,14 @@ router.put(
     const body = req.body || {};
 
     if (body.brand) {
-      assignStrings(settings.brand, body.brand, ['name', 'tagline', 'supportEmail', 'supportPhone', 'logo', 'primaryColor']);
+      assignStrings(settings.brand, body.brand, [
+        'name',
+        'tagline',
+        'supportEmail',
+        'supportPhone',
+        'logo',
+        'primaryColor',
+      ]);
       if (!String(settings.brand.name || '').trim()) throw new ApiError(400, 'Brand name is required');
       if (settings.brand.supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.brand.supportEmail)) {
         throw new ApiError(400, 'Support email is invalid');
@@ -61,41 +68,61 @@ router.put(
 
     if (body.billing) {
       const billing = body.billing;
-      if (billing.currency !== undefined) settings.billing.currency = String(billing.currency).toUpperCase().slice(0, 3);
+      if (billing.currency !== undefined)
+        settings.billing.currency = String(billing.currency).toUpperCase().slice(0, 3);
       if (billing.gateway !== undefined) {
         if (!['manual', 'razorpay', 'stripe', 'other'].includes(billing.gateway)) {
           throw new ApiError(400, 'Invalid payment gateway');
         }
         settings.billing.gateway = billing.gateway;
       }
-      if (billing.gatewayEnabled !== undefined) settings.billing.gatewayEnabled = Boolean(billing.gatewayEnabled);
+      if (billing.gatewayEnabled !== undefined)
+        settings.billing.gatewayEnabled = Boolean(billing.gatewayEnabled);
       if (billing.testMode !== undefined) settings.billing.testMode = Boolean(billing.testMode);
-      if (billing.publicKey !== undefined) settings.billing.publicKey = String(billing.publicKey).slice(0, 500);
+      if (billing.publicKey !== undefined)
+        settings.billing.publicKey = String(billing.publicKey).slice(0, 500);
       if (billing.invoicePrefix !== undefined) {
-        settings.billing.invoicePrefix = String(billing.invoicePrefix || 'PLT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'PLT';
+        settings.billing.invoicePrefix =
+          String(billing.invoicePrefix || 'PLT')
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '')
+            .slice(0, 8) || 'PLT';
       }
-      if (billing.graceDays !== undefined) settings.billing.graceDays = Math.min(90, Math.max(0, Number(billing.graceDays) || 0));
+      if (billing.graceDays !== undefined)
+        settings.billing.graceDays = Math.min(90, Math.max(0, Number(billing.graceDays) || 0));
       if (billing.defaultTrialDays !== undefined) {
         settings.billing.defaultTrialDays = Math.min(365, Math.max(0, Number(billing.defaultTrialDays) || 0));
       }
       if (billing.renewalReminderDays !== undefined) {
-        settings.billing.renewalReminderDays = Math.min(60, Math.max(1, Number(billing.renewalReminderDays) || 7));
+        settings.billing.renewalReminderDays = Math.min(
+          60,
+          Math.max(1, Number(billing.renewalReminderDays) || 7)
+        );
       }
     }
 
     if (body.communication) {
-      assignStrings(settings.communication, body.communication, ['fromName', 'replyTo', 'whatsappSender', 'defaultCountry']);
+      assignStrings(settings.communication, body.communication, [
+        'fromName',
+        'replyTo',
+        'whatsappSender',
+        'defaultCountry',
+      ]);
     }
 
     if (body.policies) {
       assignStrings(settings.policies, body.policies, ['termsUrl', 'privacyUrl', 'refundPolicy']);
       if (body.policies.memberDataRetentionDays !== undefined) {
-        settings.policies.memberDataRetentionDays = Math.max(0, Number(body.policies.memberDataRetentionDays) || 0);
+        settings.policies.memberDataRetentionDays = Math.max(
+          0,
+          Number(body.policies.memberDataRetentionDays) || 0
+        );
       }
     }
 
     if (body.maintenance) {
-      if (body.maintenance.enabled !== undefined) settings.maintenance.enabled = Boolean(body.maintenance.enabled);
+      if (body.maintenance.enabled !== undefined)
+        settings.maintenance.enabled = Boolean(body.maintenance.enabled);
       if (body.maintenance.message !== undefined) {
         settings.maintenance.message = String(body.maintenance.message).slice(0, 500);
       }

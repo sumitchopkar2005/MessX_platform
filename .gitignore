@@ -1,0 +1,10 @@
+.env
+.env.*.local
+node_modules/
+client/dist/
+server/uploads/*
+!server/uploads/.gitkeep
+coverage/
+playwright-report/
+test-results/
+*.log

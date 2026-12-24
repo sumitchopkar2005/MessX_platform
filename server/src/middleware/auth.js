@@ -23,7 +23,8 @@ const protect = asyncHandler(async (req, res, next) => {
 
   const user = await User.findById(payload.id);
   if (!user) throw new ApiError(401, 'Account no longer exists');
-  if (user.status === 'suspended') throw new ApiError(403, 'This account is suspended. Contact platform support.');
+  if (user.status === 'suspended')
+    throw new ApiError(403, 'This account is suspended. Contact platform support.');
   if (user.status === 'pending') throw new ApiError(403, 'This account is pending activation.');
   if (user.status !== 'active') throw new ApiError(403, 'This account has been deactivated');
 
@@ -36,7 +37,8 @@ const protect = asyncHandler(async (req, res, next) => {
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) return next(new ApiError(401, 'Authentication required'));
-    if (!roles.includes(req.user.role)) return next(new ApiError(403, 'You do not have access to this action'));
+    if (!roles.includes(req.user.role))
+      return next(new ApiError(403, 'You do not have access to this action'));
     next();
   };
 }

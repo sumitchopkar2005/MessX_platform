@@ -1,11 +1,12 @@
 const BASE = 'http://127.0.0.1:5500/api';
 
-async function call(path, { method = 'GET', token, body } = {}) {
+async function call(path, { method = 'GET', token, body, headers = {} } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -35,6 +36,7 @@ async function main() {
   const pay = await call('/payments', {
     method: 'POST',
     token: member,
+    headers: { 'Idempotency-Key': `smoke-${Date.now()}` },
     body: { invoiceId: unpaid._id, amount: 500, method: 'upi', reference: 'SMOKE123' },
   });
   console.log('submit payment:', pay.status, pay.data.payment?._id || pay.data);

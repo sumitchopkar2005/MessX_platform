@@ -46,7 +46,12 @@ export default function AdminPayments() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState(emptyCreate);
   const [editing, setEditing] = useState(null);
-  const [editForm, setEditForm] = useState({ status: 'success', reference: '', notes: '', refundedAmount: '' });
+  const [editForm, setEditForm] = useState({
+    status: 'success',
+    reference: '',
+    notes: '',
+    refundedAmount: '',
+  });
   const [saving, setSaving] = useState(false);
 
   const query = new URLSearchParams({ page, limit: 15, status, search: debouncedSearch }).toString();
@@ -108,7 +113,9 @@ export default function AdminPayments() {
         status: editForm.status,
         reference: editForm.reference,
         notes: editForm.notes,
-        ...(editForm.status === 'refunded' ? { refundedAmount: Number(editForm.refundedAmount || editing.amount) } : {}),
+        ...(editForm.status === 'refunded'
+          ? { refundedAmount: Number(editForm.refundedAmount || editing.amount) }
+          : {}),
       });
       toast.success('Payment updated');
       setEditing(null);
@@ -126,19 +133,52 @@ export default function AdminPayments() {
         eyebrow="Revenue"
         title="Platform payments"
         subtitle="MessX subscription receipts, manual collections and payment reconciliation."
-        actions={<Button variant="brand" icon={Plus} onClick={() => setCreateOpen(true)}>Record payment</Button>}
+        actions={
+          <Button variant="brand" icon={Plus} onClick={() => setCreateOpen(true)}>
+            Record payment
+          </Button>
+        }
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Successful" value={money(summary.success?.amount || 0)} hint={`${summary.success?.count || 0} payments`} icon={BadgeCheck} tone="green" />
-        <StatCard label="Pending" value={money(summary.pending?.amount || 0)} hint={`${summary.pending?.count || 0} awaiting settlement`} icon={Wallet} tone="amber" />
-        <StatCard label="Failed" value={money(summary.failed?.amount || 0)} hint={`${summary.failed?.count || 0} failed attempts`} icon={CreditCard} tone="red" />
-        <StatCard label="Refunded" value={money(summary.refunded?.amount || 0)} hint={`${summary.refunded?.count || 0} refunds issued`} icon={ReceiptText} tone="ink" />
+        <StatCard
+          label="Successful"
+          value={money(summary.success?.amount || 0)}
+          hint={`${summary.success?.count || 0} payments`}
+          icon={BadgeCheck}
+          tone="green"
+        />
+        <StatCard
+          label="Pending"
+          value={money(summary.pending?.amount || 0)}
+          hint={`${summary.pending?.count || 0} awaiting settlement`}
+          icon={Wallet}
+          tone="amber"
+        />
+        <StatCard
+          label="Failed"
+          value={money(summary.failed?.amount || 0)}
+          hint={`${summary.failed?.count || 0} failed attempts`}
+          icon={CreditCard}
+          tone="red"
+        />
+        <StatCard
+          label="Refunded"
+          value={money(summary.refunded?.amount || 0)}
+          hint={`${summary.refunded?.count || 0} refunds issued`}
+          icon={ReceiptText}
+          tone="ink"
+        />
       </div>
 
       <div className="card mb-5 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search invoice, owner, mess or reference…" className="lg:w-[370px]" />
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search invoice, owner, mess or reference…"
+            className="lg:w-[370px]"
+          />
           <Tabs tabs={STATUS_TABS} value={status} onChange={setStatus} className="w-fit" />
         </div>
       </div>
@@ -160,31 +200,58 @@ export default function AdminPayments() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && !data ? (
-                <tr><td colSpan="8"><LoadingRows rows={6} cols={6} /></td></tr>
-              ) : error ? (
-                <tr><td colSpan="8" className="px-5 py-12 text-center text-sm text-rose-600">{error}</td></tr>
-              ) : !data?.items?.length ? (
-                <tr><td colSpan="8"><NoRows title="No platform payments" description="Try a different search term or record a payment." /></td></tr>
-              ) : data.items.map((payment) => (
-                <tr key={payment._id} className="transition hover:bg-slate-50/70">
-                  <td className="px-5 py-3.5">
-                    <p className="text-xs font-bold text-ink">{payment.invoiceNumber}</p>
-                    <p className="text-[10px] text-slate-400">{payment.reference || 'No reference'}</p>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <p className="text-xs font-semibold text-slate-700">{payment.owner?.name || '—'}</p>
-                    <p className="text-[10px] text-slate-400">{payment.mess?.name || 'No mess'}</p>
-                  </td>
-                  <td className="px-4 py-3.5 text-xs text-slate-600">{payment.plan?.name || '—'}</td>
-                  <td className="px-4 py-3.5 text-xs font-bold text-ink">{money(payment.amount)}</td>
-                  <td className="px-4 py-3.5 text-[11px] capitalize text-slate-500">{payment.method}</td>
-                  <td className="px-4 py-3.5 text-[11px] text-slate-500">{formatDate(payment.paidAt || payment.createdAt)}</td>
-                  <td className="px-4 py-3.5"><SbBadge status={payment.status} /></td>
-                  <td className="px-4 py-3.5 text-right">
-                    <button type="button" className="text-xs font-semibold text-brand-600 hover:text-brand-700" onClick={() => openEdit(payment)}>Update</button>
+                <tr>
+                  <td colSpan="8">
+                    <LoadingRows rows={6} cols={6} />
                   </td>
                 </tr>
-              ))}
+              ) : error ? (
+                <tr>
+                  <td colSpan="8" className="px-5 py-12 text-center text-sm text-rose-600">
+                    {error}
+                  </td>
+                </tr>
+              ) : !data?.items?.length ? (
+                <tr>
+                  <td colSpan="8">
+                    <NoRows
+                      title="No platform payments"
+                      description="Try a different search term or record a payment."
+                    />
+                  </td>
+                </tr>
+              ) : (
+                data.items.map((payment) => (
+                  <tr key={payment._id} className="transition hover:bg-slate-50/70">
+                    <td className="px-5 py-3.5">
+                      <p className="text-xs font-bold text-ink">{payment.invoiceNumber}</p>
+                      <p className="text-[10px] text-slate-400">{payment.reference || 'No reference'}</p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="text-xs font-semibold text-slate-700">{payment.owner?.name || '—'}</p>
+                      <p className="text-[10px] text-slate-400">{payment.mess?.name || 'No mess'}</p>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-slate-600">{payment.plan?.name || '—'}</td>
+                    <td className="px-4 py-3.5 text-xs font-bold text-ink">{money(payment.amount)}</td>
+                    <td className="px-4 py-3.5 text-[11px] capitalize text-slate-500">{payment.method}</td>
+                    <td className="px-4 py-3.5 text-[11px] text-slate-500">
+                      {formatDate(payment.paidAt || payment.createdAt)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <SbBadge status={payment.status} />
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+                        onClick={() => openEdit(payment)}
+                      >
+                        Update
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -198,8 +265,12 @@ export default function AdminPayments() {
         subtitle="Creates an invoice and notifies the owner."
         footer={
           <>
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button variant="brand" loading={saving} onClick={createPayment}>Record payment</Button>
+            <Button variant="ghost" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="brand" loading={saving} onClick={createPayment}>
+              Record payment
+            </Button>
           </>
         }
       >
@@ -207,24 +278,50 @@ export default function AdminPayments() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <p className="label">Owner</p>
-              <Select value={createForm.ownerId} onChange={(e) => setCreateForm((f) => ({ ...f, ownerId: e.target.value, subscriptionId: '' }))}>
+              <Select
+                value={createForm.ownerId}
+                onChange={(e) =>
+                  setCreateForm((f) => ({ ...f, ownerId: e.target.value, subscriptionId: '' }))
+                }
+              >
                 <option value="">Choose owner…</option>
-                {(ownerData?.items || []).map((owner) => <option key={owner._id} value={owner._id}>{owner.name} · {owner.email}</option>)}
+                {(ownerData?.items || []).map((owner) => (
+                  <option key={owner._id} value={owner._id}>
+                    {owner.name} · {owner.email}
+                  </option>
+                ))}
               </Select>
             </div>
             <div>
               <p className="label">Subscription (optional)</p>
-              <Select value={createForm.subscriptionId} onChange={(e) => setCreateForm((f) => ({ ...f, subscriptionId: e.target.value }))}>
+              <Select
+                value={createForm.subscriptionId}
+                onChange={(e) => setCreateForm((f) => ({ ...f, subscriptionId: e.target.value }))}
+              >
                 <option value="">No subscription</option>
-                {ownerSubscriptions.map((sub) => <option key={sub._id} value={sub._id}>{sub.plan?.name} · {sub.mess?.name}</option>)}
+                {ownerSubscriptions.map((sub) => (
+                  <option key={sub._id} value={sub._id}>
+                    {sub.plan?.name} · {sub.mess?.name}
+                  </option>
+                ))}
               </Select>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Amount" type="number" min="1" value={createForm.amount} onChange={(e) => setCreateForm((f) => ({ ...f, amount: e.target.value }))} required />
+            <Input
+              label="Amount"
+              type="number"
+              min="1"
+              value={createForm.amount}
+              onChange={(e) => setCreateForm((f) => ({ ...f, amount: e.target.value }))}
+              required
+            />
             <div>
               <p className="label">Status</p>
-              <Select value={createForm.status} onChange={(e) => setCreateForm((f) => ({ ...f, status: e.target.value }))}>
+              <Select
+                value={createForm.status}
+                onChange={(e) => setCreateForm((f) => ({ ...f, status: e.target.value }))}
+              >
                 <option value="success">Success</option>
                 <option value="pending">Pending</option>
                 <option value="failed">Failed</option>
@@ -234,15 +331,38 @@ export default function AdminPayments() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <p className="label">Method</p>
-              <Select value={createForm.method} onChange={(e) => setCreateForm((f) => ({ ...f, method: e.target.value }))}>
-                {METHODS.map((method) => <option key={method} value={method}>{method}</option>)}
+              <Select
+                value={createForm.method}
+                onChange={(e) => setCreateForm((f) => ({ ...f, method: e.target.value }))}
+              >
+                {METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {method}
+                  </option>
+                ))}
               </Select>
             </div>
-            <Input label="Payment date" type="date" value={createForm.paidAt} onChange={(e) => setCreateForm((f) => ({ ...f, paidAt: e.target.value }))} />
+            <Input
+              label="Payment date"
+              type="date"
+              value={createForm.paidAt}
+              onChange={(e) => setCreateForm((f) => ({ ...f, paidAt: e.target.value }))}
+            />
           </div>
-          <Input label="Reference" value={createForm.reference} onChange={(e) => setCreateForm((f) => ({ ...f, reference: e.target.value }))} placeholder="Bank / UPI / card reference" />
-          <Textarea label="Notes" value={createForm.notes} onChange={(e) => setCreateForm((f) => ({ ...f, notes: e.target.value }))} />
-          <p className="text-[11px] text-slate-400">The owner receives an in-app notification and email receipt.</p>
+          <Input
+            label="Reference"
+            value={createForm.reference}
+            onChange={(e) => setCreateForm((f) => ({ ...f, reference: e.target.value }))}
+            placeholder="Bank / UPI / card reference"
+          />
+          <Textarea
+            label="Notes"
+            value={createForm.notes}
+            onChange={(e) => setCreateForm((f) => ({ ...f, notes: e.target.value }))}
+          />
+          <p className="text-[11px] text-slate-400">
+            The owner receives an in-app notification and email receipt.
+          </p>
         </div>
       </Modal>
 
@@ -253,15 +373,22 @@ export default function AdminPayments() {
         subtitle={editing ? `${editing.invoiceNumber} · ${editing.owner?.name}` : ''}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="brand" loading={saving} onClick={updatePayment}>Save payment</Button>
+            <Button variant="ghost" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button variant="brand" loading={saving} onClick={updatePayment}>
+              Save payment
+            </Button>
           </>
         }
       >
         <div className="space-y-3">
           <div>
             <p className="label">Payment status</p>
-            <Select value={editForm.status} onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value }))}>
+            <Select
+              value={editForm.status}
+              onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value }))}
+            >
               <option value="success">Success</option>
               <option value="pending">Pending</option>
               <option value="failed">Failed</option>
@@ -269,11 +396,27 @@ export default function AdminPayments() {
             </Select>
           </div>
           {editForm.status === 'refunded' && (
-            <Input label="Refunded amount" type="number" min="0" value={editForm.refundedAmount} onChange={(e) => setEditForm((f) => ({ ...f, refundedAmount: e.target.value }))} />
+            <Input
+              label="Refunded amount"
+              type="number"
+              min="0"
+              value={editForm.refundedAmount}
+              onChange={(e) => setEditForm((f) => ({ ...f, refundedAmount: e.target.value }))}
+            />
           )}
-          <Input label="Reference" value={editForm.reference} onChange={(e) => setEditForm((f) => ({ ...f, reference: e.target.value }))} />
-          <Textarea label="Notes" value={editForm.notes} onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))} />
-          <p className="text-[11px] text-slate-400">Status changes notify the owner and are recorded in the audit log.</p>
+          <Input
+            label="Reference"
+            value={editForm.reference}
+            onChange={(e) => setEditForm((f) => ({ ...f, reference: e.target.value }))}
+          />
+          <Textarea
+            label="Notes"
+            value={editForm.notes}
+            onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))}
+          />
+          <p className="text-[11px] text-slate-400">
+            Status changes notify the owner and are recorded in the audit log.
+          </p>
         </div>
       </Modal>
     </div>

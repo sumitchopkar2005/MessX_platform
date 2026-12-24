@@ -44,4 +44,3 @@ async function notifyOwnerOfSupportUpdate(ticket, owner, status, note = '') {
 }
 
 module.exports = { notifyAdminsOfTicket, notifyOwnerOfSupportReply, notifyOwnerOfSupportUpdate };
-

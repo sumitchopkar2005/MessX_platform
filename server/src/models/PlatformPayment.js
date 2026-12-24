@@ -9,7 +9,12 @@ const platformPaymentSchema = new mongoose.Schema(
     plan: { type: mongoose.Schema.Types.ObjectId, ref: 'PlatformPlan' },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: 'INR' },
-    status: { type: String, enum: ['success', 'failed', 'pending', 'refunded'], default: 'success', index: true },
+    status: {
+      type: String,
+      enum: ['success', 'failed', 'pending', 'refunded'],
+      default: 'success',
+      index: true,
+    },
     method: {
       type: String,
       enum: ['manual', 'upi', 'bank', 'card', 'netbanking', 'gateway', 'other'],

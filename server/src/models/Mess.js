@@ -10,7 +10,12 @@ const messSchema = new mongoose.Schema(
     contactPhone: { type: String, default: '' },
     logo: { type: String, default: '' },
     currency: { type: String, default: 'INR' },
-    status: { type: String, enum: ['active', 'suspended', 'deactivated', 'deleted'], default: 'active', index: true },
+    status: {
+      type: String,
+      enum: ['active', 'suspended', 'deactivated', 'deleted'],
+      default: 'active',
+      index: true,
+    },
     statusReason: { type: String, default: '' },
     statusChangedAt: Date,
     deletedAt: Date,

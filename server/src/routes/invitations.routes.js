@@ -4,8 +4,8 @@ const Mess = require('../models/Mess');
 const Plan = require('../models/Plan');
 const User = require('../models/User');
 const { protect, requireRole, signToken } = require('../middleware/auth');
-const { asyncHandler, ApiError, requireFields } = require('../utils/helpers');
-const { notify, notifyOwner, clientUrl } = require('../services/notify');
+const { asyncHandler, ApiError, requireFields, validatePassword } = require('../utils/helpers');
+const { notify, notifyOwner } = require('../services/notify');
 const { createMember } = require('../services/members');
 const { presentUser } = require('../services/present');
 const { ensureInvoice } = require('../services/billing');
@@ -16,7 +16,8 @@ const whatsappProvider = require('../services/providers/whatsapp');
 const router = express.Router();
 const ownerOnly = [protect, requireRole('owner')];
 
-const inviteLink = (token) => `${(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '')}/invite/${token}`;
+const inviteLink = (token) =>
+  `${(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '')}/invite/${token}`;
 
 function invitationEmail(mess, name, token, expiresAt) {
   const link = inviteLink(token);
@@ -44,7 +45,10 @@ async function deliverInvitation(invitation, mess) {
       text: emailContent.text,
     }),
     invitation.phone
-      ? whatsappProvider.sendWhatsApp({ to: invitation.phone, message: whatsappInvite(mess, invitation.name, invitation.token) })
+      ? whatsappProvider.sendWhatsApp({
+          to: invitation.phone,
+          message: whatsappInvite(mess, invitation.name, invitation.token),
+        })
       : Promise.resolve({ status: 'failed', error: 'No phone number' }),
   ]);
   invitation.delivery = {
@@ -91,13 +95,10 @@ router.post(
     const pending = await Invitation.findOne({ mess: mess._id, email, status: 'pending' });
     if (pending) throw new ApiError(409, 'A pending invitation already exists for this email');
 
-    let plan = null;
-    if (req.body.plan) {
-      plan = await Plan.findOne({ _id: req.body.plan, mess: mess._id });
-      if (!plan) throw new ApiError(400, 'Selected plan was not found');
-    } else {
-      plan = await Plan.findOne({ mess: mess._id, isDefault: true, isActive: true });
-    }
+    const plan = req.body.plan
+      ? await Plan.findOne({ _id: req.body.plan, mess: mess._id })
+      : await Plan.findOne({ mess: mess._id, isDefault: true, isActive: true });
+    if (req.body.plan && !plan) throw new ApiError(400, 'Selected plan was not found');
 
     const invitation = await Invitation.create({
       mess: mess._id,
@@ -123,7 +124,8 @@ router.post(
   asyncHandler(async (req, res) => {
     const invitation = await Invitation.findOne({ _id: req.params.id, mess: req.user.mess });
     if (!invitation) throw new ApiError(404, 'Invitation not found');
-    if (invitation.status === 'accepted') throw new ApiError(400, 'This invitation has already been accepted');
+    if (invitation.status === 'accepted')
+      throw new ApiError(400, 'This invitation has already been accepted');
     const mess = await Mess.findById(req.user.mess);
     invitation.status = 'pending';
     invitation.expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -155,7 +157,8 @@ router.get(
       .populate('mess', 'name address city logo')
       .populate('plan', 'name monthlyFee');
     if (!invitation) throw new ApiError(404, 'This invitation link is invalid');
-    if (invitation.status === 'accepted') throw new ApiError(400, 'This invitation has already been used. Please sign in.');
+    if (invitation.status === 'accepted')
+      throw new ApiError(400, 'This invitation has already been used. Please sign in.');
     if (invitation.status !== 'pending' || invitation.expiresAt < new Date()) {
       if (invitation.status === 'pending') {
         invitation.status = 'expired';
@@ -181,11 +184,13 @@ router.post(
   '/token/:token/accept',
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['password']);
-    if (String(req.body.password).length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+    if (!validatePassword(req.body.password))
+      throw new ApiError(400, 'Password must be between 10 and 128 characters');
 
     const invitation = await Invitation.findOne({ token: req.params.token }).populate('mess');
     if (!invitation) throw new ApiError(404, 'This invitation link is invalid');
-    if (invitation.status === 'accepted') throw new ApiError(400, 'This invitation has already been used. Please sign in.');
+    if (invitation.status === 'accepted')
+      throw new ApiError(400, 'This invitation has already been used. Please sign in.');
     if (invitation.status !== 'pending' || invitation.expiresAt < new Date()) {
       throw new ApiError(410, 'This invitation has expired. Ask your mess owner to send a new one.');
     }

@@ -57,8 +57,16 @@ router.get(
     }
     const current = weekStartOf(new Date());
     const next = dateKey(addDays(new Date(`${current}T00:00:00.000Z`), 7));
-    const menus = await Menu.find({ mess: req.user.mess, weekStart: { $in: [current, next, dateKey(addDays(new Date(`${current}T00:00:00.000Z`), -7))] } }).sort('-weekStart');
-    res.json({ menus, weekStart: current, today: dateKey(new Date()), mealTypes: mess?.settings?.mealTypes || [] });
+    const menus = await Menu.find({
+      mess: req.user.mess,
+      weekStart: { $in: [current, next, dateKey(addDays(new Date(`${current}T00:00:00.000Z`), -7))] },
+    }).sort('-weekStart');
+    res.json({
+      menus,
+      weekStart: current,
+      today: dateKey(new Date()),
+      mealTypes: mess?.settings?.mealTypes || [],
+    });
   })
 );
 
@@ -68,12 +76,13 @@ router.post(
   asyncHandler(async (req, res) => {
     const days = normaliseDays(req.body.days);
     if (!days.length) throw new ApiError(400, 'Add menu entries for at least one day');
-    const weekStart = req.body.weekStart && DATE_RX.test(req.body.weekStart) ? req.body.weekStart : weekStartOf(new Date());
+    const weekStart =
+      req.body.weekStart && DATE_RX.test(req.body.weekStart) ? req.body.weekStart : weekStartOf(new Date());
 
     const menu = await Menu.findOneAndUpdate(
       { mess: req.user.mess, weekStart },
       { $set: { days, publishedBy: req.user._id, mess: req.user.mess, weekStart } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
     );
     await broadcastMenu(req.user.mess, menu, 'published');
     res.status(201).json({ menu });

@@ -32,7 +32,8 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'MessX — Mess Management',
           short_name: 'MessX',
-          description: 'The complete digital operating system for your mess: billing, payments, leaves, menus and updates.',
+          description:
+            'The complete digital operating system for your mess: billing, payments, leaves, menus and updates.',
           theme_color: '#0e1726',
           background_color: '#f7f5f0',
           display: 'standalone',

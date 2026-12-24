@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check, Copy, Mail, MessageCircle, Plus, RefreshCw, Send, UserPlus, X } from 'lucide-react';
+import { Check, Copy, MessageCircle, Plus, RefreshCw, Send, UserPlus, X } from 'lucide-react';
 import { useApi } from '../../hooks/useApi';
 import api, { errorMessage } from '../../lib/api';
 import { formatDate, money, todayKey } from '../../lib/utils';
@@ -20,12 +20,22 @@ import {
 } from '../../components/ui';
 
 const EMPTY_FORM = { name: '', email: '', phone: '', plan: '', joiningDate: todayKey() };
+const EMPTY_INVITATION_LIST = [];
 
 function DeliveryChip({ label, state }) {
   const tone =
-    state?.status === 'sent' ? 'text-emerald-600 bg-emerald-50' : state?.status === 'simulated' ? 'text-amber-600 bg-amber-50' : state?.status === 'failed' ? 'text-rose-600 bg-rose-50' : 'text-slate-400 bg-slate-100';
+    state?.status === 'sent'
+      ? 'text-emerald-600 bg-emerald-50'
+      : state?.status === 'simulated'
+        ? 'text-amber-600 bg-amber-50'
+        : state?.status === 'failed'
+          ? 'text-rose-600 bg-rose-50'
+          : 'text-slate-400 bg-slate-100';
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tone}`} title={state?.error || state?.status}>
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tone}`}
+      title={state?.error || state?.status}
+    >
       {label}: {state?.status || 'not sent'}
     </span>
   );
@@ -43,7 +53,7 @@ export default function Invitations() {
   const [confirm, setConfirm] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
-  const invitations = data?.invitations || [];
+  const invitations = data?.invitations ?? EMPTY_INVITATION_LIST;
   const plans = plansData?.plans || [];
 
   const counts = useMemo(
@@ -57,7 +67,10 @@ export default function Invitations() {
   const filtered = invitations.filter((i) => tab === 'all' || i.status === tab);
 
   const openInvite = () => {
-    setForm({ ...EMPTY_FORM, plan: plans.find((p) => p.isDefault && p.isActive)?._id || plans.find((p) => p.isActive)?._id || '' });
+    setForm({
+      ...EMPTY_FORM,
+      plan: plans.find((p) => p.isDefault && p.isActive)?._id || plans.find((p) => p.isActive)?._id || '',
+    });
     setError('');
     setOpen(true);
   };
@@ -117,14 +130,23 @@ export default function Invitations() {
         eyebrow="People"
         title="Invitations"
         subtitle="Invite members by email and WhatsApp. They set their own password and join instantly."
-        actions={<Button variant="brand" icon={Plus} onClick={openInvite}>Invite member</Button>}
+        actions={
+          <Button variant="brand" icon={Plus} onClick={openInvite}>
+            Invite member
+          </Button>
+        }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Total invites" value={invitations.length} icon={Send} tone="ink" />
         <StatCard label="Pending" value={counts.pending} icon={UserPlus} tone="amber" />
         <StatCard label="Accepted" value={counts.accepted} icon={Check} tone="green" />
-        <StatCard label="Default plan" value={plans.find((p) => p.isDefault)?.name || '—'} icon={UserPlus} tone="brand" />
+        <StatCard
+          label="Default plan"
+          value={plans.find((p) => p.isDefault)?.name || '—'}
+          icon={UserPlus}
+          tone="brand"
+        />
       </div>
 
       <div className="card overflow-hidden">
@@ -141,13 +163,21 @@ export default function Invitations() {
         </div>
 
         {loading && !data ? (
-          <div className="space-y-3 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div>
+          <div className="space-y-3 p-4">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-20" />
+            ))}
+          </div>
         ) : !filtered.length ? (
           <EmptyState
             icon={UserPlus}
             title="No invitations here"
             description="Invite a member and they will receive an email and WhatsApp message with a secure sign-up link."
-            action={<Button variant="brand" icon={Plus} onClick={openInvite}>Invite member</Button>}
+            action={
+              <Button variant="brand" icon={Plus} onClick={openInvite}>
+                Invite member
+              </Button>
+            }
           />
         ) : (
           <div className="divide-y divide-slate-100">
@@ -158,11 +188,17 @@ export default function Invitations() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold text-ink">{inv.name}</h3>
                       <Badge status={inv.status} />
-                      {inv.status === 'pending' && new Date(inv.expiresAt) < new Date() && <Badge tone="red">Expired</Badge>}
+                      {inv.status === 'pending' && new Date(inv.expiresAt) < new Date() && (
+                        <Badge tone="red">Expired</Badge>
+                      )}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">{inv.email}{inv.phone ? ` · ${inv.phone}` : ''}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                      {inv.email}
+                      {inv.phone ? ` · ${inv.phone}` : ''}
+                    </p>
                     <p className="mt-1 text-[11px] text-slate-400">
-                      {inv.plan ? `${inv.plan.name} · ${money(inv.plan.monthlyFee)}/mo` : 'No plan'} · joining {formatDate(inv.joiningDate)} · expires {formatDate(inv.expiresAt)}
+                      {inv.plan ? `${inv.plan.name} · ${money(inv.plan.monthlyFee)}/mo` : 'No plan'} · joining{' '}
+                      {formatDate(inv.joiningDate)} · expires {formatDate(inv.expiresAt)}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <DeliveryChip label="Email" state={inv.delivery?.email} />
@@ -173,12 +209,41 @@ export default function Invitations() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     {inv.status === 'pending' && (
                       <>
-                        <button type="button" className="icon-btn" title="Copy link" onClick={() => copyLink(inv.inviteUrl)}><Copy className="h-3.5 w-3.5" /></button>
-                        <a className="icon-btn text-emerald-600" title="Share on WhatsApp" href={inv.whatsappShareUrl} target="_blank" rel="noreferrer">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Copy link"
+                          onClick={() => copyLink(inv.inviteUrl)}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                        <a
+                          className="icon-btn text-emerald-600"
+                          title="Share on WhatsApp"
+                          href={inv.whatsappShareUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
                           <MessageCircle className="h-3.5 w-3.5" />
                         </a>
-                        <Button size="sm" variant="ghost" icon={RefreshCw} loading={busyId === inv._id} onClick={() => resend(inv)}>Resend</Button>
-                        <Button size="sm" variant="ghost" icon={X} className="text-rose-600" onClick={() => setConfirm(inv)}>Revoke</Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={RefreshCw}
+                          loading={busyId === inv._id}
+                          onClick={() => resend(inv)}
+                        >
+                          Resend
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={X}
+                          className="text-rose-600"
+                          onClick={() => setConfirm(inv)}
+                        >
+                          Revoke
+                        </Button>
                       </>
                     )}
                     {inv.status === 'accepted' && (
@@ -200,25 +265,73 @@ export default function Invitations() {
         title="Invite a member"
         subtitle="They will receive an email and WhatsApp message with a secure link."
         size="lg"
-        footer={<><Button variant="ghost" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button><Button variant="brand" icon={Send} loading={saving} onClick={submit}>Send invitation</Button></>}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button variant="brand" icon={Send} loading={saving} onClick={submit}>
+              Send invitation
+            </Button>
+          </>
+        }
       >
         <form onSubmit={submit} className="space-y-4">
           <FieldRow>
-            <Input label="Full name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Priya Nair" />
-            <Input label="Email address" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="priya@example.com" />
+            <Input
+              label="Full name"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Priya Nair"
+            />
+            <Input
+              label="Email address"
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="priya@example.com"
+            />
           </FieldRow>
           <FieldRow>
-            <Input label="WhatsApp number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="98765 43210" hint="Used to deliver the WhatsApp invite" />
-            <Select label="Subscription plan" value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
+            <Input
+              label="WhatsApp number"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="98765 43210"
+              hint="Used to deliver the WhatsApp invite"
+            />
+            <Select
+              label="Subscription plan"
+              value={form.plan}
+              onChange={(e) => setForm({ ...form, plan: e.target.value })}
+            >
               <option value="">Default plan</option>
-              {plans.filter((p) => p.isActive).map((p) => <option key={p._id} value={p._id}>{p.name} — {money(p.monthlyFee)}/mo</option>)}
+              {plans
+                .filter((p) => p.isActive)
+                .map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name} — {money(p.monthlyFee)}/mo
+                  </option>
+                ))}
             </Select>
           </FieldRow>
-          <Input label="Joining date" type="date" value={form.joiningDate} onChange={(e) => setForm({ ...form, joiningDate: e.target.value })} />
+          <Input
+            label="Joining date"
+            type="date"
+            value={form.joiningDate}
+            onChange={(e) => setForm({ ...form, joiningDate: e.target.value })}
+          />
           <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-            The invitation is valid for 7 days. When accepted, the member’s first invoice is generated automatically from the joining date.
+            The invitation is valid for 7 days. When accepted, the member’s first invoice is generated
+            automatically from the joining date.
           </div>
-          {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">{error}</div>}
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+              {error}
+            </div>
+          )}
         </form>
       </Modal>
 
@@ -228,7 +341,11 @@ export default function Invitations() {
         title="Invitation sent"
         subtitle={created ? `For ${created.name}` : ''}
         size="sm"
-        footer={<Button variant="brand" onClick={() => setCreated(null)}>Done</Button>}
+        footer={
+          <Button variant="brand" onClick={() => setCreated(null)}>
+            Done
+          </Button>
+        }
       >
         {created && (
           <div className="space-y-3">
@@ -236,8 +353,15 @@ export default function Invitations() {
               <p className="break-all font-mono text-[11px] text-ink">{created.inviteUrl}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="ghost" icon={Copy} onClick={() => copyLink(created.inviteUrl)}>Copy link</Button>
-              <a href={created.whatsappShareUrl} target="_blank" rel="noreferrer" className="btn-ghost justify-center">
+              <Button variant="ghost" icon={Copy} onClick={() => copyLink(created.inviteUrl)}>
+                Copy link
+              </Button>
+              <a
+                href={created.whatsappShareUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-ghost justify-center"
+              >
                 <MessageCircle className="h-4 w-4" /> WhatsApp
               </a>
             </div>
@@ -246,7 +370,8 @@ export default function Invitations() {
               <DeliveryChip label="WhatsApp" state={created.delivery?.whatsapp} />
             </div>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              Without email/WhatsApp credentials configured, MessX simulates delivery — share the secure link manually.
+              Without email/WhatsApp credentials configured, MessX simulates delivery — share the secure link
+              manually.
             </p>
           </div>
         )}

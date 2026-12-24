@@ -14,9 +14,16 @@ class ApiError extends Error {
 function requireFields(body, fields) {
   const missing = fields.filter((f) => body[f] === undefined || body[f] === null || body[f] === '');
   if (missing.length) {
-    const err = new ApiError(400, `Missing required field${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}`);
+    const err = new ApiError(
+      400,
+      `Missing required field${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}`
+    );
     throw err;
   }
+}
+
+function validatePassword(password) {
+  return typeof password === 'string' && password.length >= 10 && password.length <= 128;
 }
 
 function escapeHtml(str = '') {
@@ -27,4 +34,4 @@ function escapeHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
-module.exports = { round2, asyncHandler, ApiError, requireFields, escapeHtml };
+module.exports = { round2, asyncHandler, ApiError, requireFields, validatePassword, escapeHtml };

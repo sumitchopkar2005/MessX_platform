@@ -35,7 +35,8 @@ router.get(
     const { page, limit, skip } = pageParams(req);
     const { search = '', action = 'all', from = '', to = '' } = req.query;
     const query = {};
-    if (action !== 'all') query.action = { $regex: `^${String(action).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` };
+    if (action !== 'all')
+      query.action = { $regex: `^${String(action).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` };
     if (search.trim()) {
       const re = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       query.$or = [{ actorName: re }, { actorEmail: re }, { action: re }, { path: re }, { targetId: re }];
@@ -97,46 +98,47 @@ router.get(
   asyncHandler(async (req, res) => {
     const since24 = new Date(Date.now() - 86400000);
     const since7 = new Date(Date.now() - 7 * 86400000);
-    const [counts24, counts7, suspiciousEmails, suspiciousIps, recentFailures, superadminLogins] = await Promise.all([
-      LoginEvent.aggregate([
-        { $match: { createdAt: { $gte: since24 } } },
-        { $group: { _id: '$success', count: { $sum: 1 } } },
-      ]),
-      LoginEvent.aggregate([
-        { $match: { createdAt: { $gte: since7 } } },
-        { $group: { _id: '$success', count: { $sum: 1 } } },
-      ]),
-      LoginEvent.aggregate([
-        { $match: { success: false, createdAt: { $gte: since7 }, email: { $nin: [''] } } },
-        {
-          $group: {
-            _id: '$email',
-            count: { $sum: 1 },
-            lastAttempt: { $max: '$createdAt' },
-            ips: { $addToSet: '$ip' },
+    const [counts24, counts7, suspiciousEmails, suspiciousIps, recentFailures, superadminLogins] =
+      await Promise.all([
+        LoginEvent.aggregate([
+          { $match: { createdAt: { $gte: since24 } } },
+          { $group: { _id: '$success', count: { $sum: 1 } } },
+        ]),
+        LoginEvent.aggregate([
+          { $match: { createdAt: { $gte: since7 } } },
+          { $group: { _id: '$success', count: { $sum: 1 } } },
+        ]),
+        LoginEvent.aggregate([
+          { $match: { success: false, createdAt: { $gte: since7 }, email: { $nin: [''] } } },
+          {
+            $group: {
+              _id: '$email',
+              count: { $sum: 1 },
+              lastAttempt: { $max: '$createdAt' },
+              ips: { $addToSet: '$ip' },
+            },
           },
-        },
-        { $match: { count: { $gte: 3 } } },
-        { $sort: { count: -1 } },
-        { $limit: 10 },
-      ]),
-      LoginEvent.aggregate([
-        { $match: { success: false, createdAt: { $gte: since7 }, ip: { $nin: [''] } } },
-        {
-          $group: {
-            _id: '$ip',
-            count: { $sum: 1 },
-            lastAttempt: { $max: '$createdAt' },
-            emails: { $addToSet: '$email' },
+          { $match: { count: { $gte: 3 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        LoginEvent.aggregate([
+          { $match: { success: false, createdAt: { $gte: since7 }, ip: { $nin: [''] } } },
+          {
+            $group: {
+              _id: '$ip',
+              count: { $sum: 1 },
+              lastAttempt: { $max: '$createdAt' },
+              emails: { $addToSet: '$email' },
+            },
           },
-        },
-        { $match: { count: { $gte: 5 } } },
-        { $sort: { count: -1 } },
-        { $limit: 10 },
-      ]),
-      LoginEvent.find({ success: false }).sort({ createdAt: -1 }).limit(10).lean(),
-      LoginEvent.find({ role: 'superadmin', success: true }).sort({ createdAt: -1 }).limit(10).lean(),
-    ]);
+          { $match: { count: { $gte: 5 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        LoginEvent.find({ success: false }).sort({ createdAt: -1 }).limit(10).lean(),
+        LoginEvent.find({ role: 'superadmin', success: true }).sort({ createdAt: -1 }).limit(10).lean(),
+      ]);
 
     const map = (rows) => Object.fromEntries(rows.map((row) => [row._id ? 'success' : 'failed', row.count]));
     res.json({

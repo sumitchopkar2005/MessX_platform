@@ -9,7 +9,7 @@ platformCounterSchema.statics.next = async function next(key) {
   const doc = await this.findOneAndUpdate(
     { key },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
   );
   return doc.seq;
 };

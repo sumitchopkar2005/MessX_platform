@@ -177,7 +177,9 @@ function startScheduler() {
     },
     { timezone: process.env.CRON_TIMEZONE || 'Asia/Kolkata' }
   );
-  console.log(`[jobs] billing scheduler active "${expression}" (${process.env.CRON_TIMEZONE || 'Asia/Kolkata'})`);
+  console.log(
+    `[jobs] billing scheduler active "${expression}" (${process.env.CRON_TIMEZONE || 'Asia/Kolkata'})`
+  );
   return task;
 }
 

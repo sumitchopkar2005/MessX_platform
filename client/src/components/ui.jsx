@@ -11,7 +11,15 @@ export function Skeleton({ className = 'h-4 w-full' }) {
   return <div className={cn('skeleton', className)} />;
 }
 
-export function Button({ variant = 'primary', size = 'md', loading, icon: Icon, children, className, ...props }) {
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  loading,
+  icon: Icon,
+  children,
+  className,
+  ...props
+}) {
   const variants = {
     primary: 'btn-primary',
     brand: 'btn-brand',
@@ -37,8 +45,15 @@ export function Input({ label, error, hint, className, ...props }) {
   return (
     <label className="block">
       {label && <span className="label">{label}</span>}
-      <input className={cn('input', error && 'border-rose-300 focus:border-rose-400', className)} {...props} />
-      {error ? <span className="mt-1 block text-xs text-rose-600">{error}</span> : hint ? <span className="mt-1 block text-xs text-slate-400">{hint}</span> : null}
+      <input
+        className={cn('input', error && 'border-rose-300 focus:border-rose-400', className)}
+        {...props}
+      />
+      {error ? (
+        <span className="mt-1 block text-xs text-rose-600">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-slate-400">{hint}</span>
+      ) : null}
     </label>
   );
 }
@@ -59,7 +74,10 @@ export function Textarea({ label, error, className, ...props }) {
   return (
     <label className="block">
       {label && <span className="label">{label}</span>}
-      <textarea className={cn('input min-h-[96px] resize-y', error && 'border-rose-300', className)} {...props} />
+      <textarea
+        className={cn('input min-h-[96px] resize-y', error && 'border-rose-300', className)}
+        {...props}
+      />
       {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
     </label>
   );
@@ -128,7 +146,11 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:px-6">{footer}</div>}
+        {footer && (
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:px-6">
+            {footer}
+          </div>
+        )}
       </div>
     </div>,
     document.body
@@ -146,7 +168,10 @@ export function Drawer({ open, onClose, title, subtitle, children, footer }) {
   return createPortal(
     <div className={cn('fixed inset-0 z-50', open ? '' : 'pointer-events-none')} aria-hidden={!open}>
       <div
-        className={cn('absolute inset-0 bg-ink-950/40 backdrop-blur-[2px] transition-opacity', open ? 'opacity-100' : 'opacity-0')}
+        className={cn(
+          'absolute inset-0 bg-ink-950/40 backdrop-blur-[2px] transition-opacity',
+          open ? 'opacity-100' : 'opacity-0'
+        )}
         onClick={onClose}
       />
       <aside
@@ -181,11 +206,19 @@ export function Badge({ status, children, tone, className }) {
     slate: 'badge-slate',
     brand: 'badge-brand',
   };
-  return <span className={cn(classes[t] || classes.slate, className)}>{children || prettyStatus(status)}</span>;
+  return (
+    <span className={cn(classes[t] || classes.slate, className)}>{children || prettyStatus(status)}</span>
+  );
 }
 
 export function Avatar({ name, src, size = 'md', className }) {
-  const sizes = { xs: 'h-7 w-7 text-[10px]', sm: 'h-8 w-8 text-xs', md: 'h-10 w-10 text-sm', lg: 'h-12 w-12 text-base', xl: 'h-16 w-16 text-xl' };
+  const sizes = {
+    xs: 'h-7 w-7 text-[10px]',
+    sm: 'h-8 w-8 text-xs',
+    md: 'h-10 w-10 text-sm',
+    lg: 'h-12 w-12 text-base',
+    xl: 'h-16 w-16 text-xl',
+  };
   return src ? (
     <img src={src} alt={name} className={cn('shrink-0 rounded-full object-cover', sizes[size], className)} />
   ) : (
@@ -220,7 +253,11 @@ export function PageHeader({ eyebrow, title, subtitle, actions }) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        {eyebrow && <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-600">{eyebrow}</div>}
+        {eyebrow && (
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-600">
+            {eyebrow}
+          </div>
+        )}
         <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-sm text-slate-500">{subtitle}</p>}
       </div>
@@ -246,7 +283,11 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'brand', class
           <div className="mt-2 text-2xl font-extrabold tracking-tight text-ink">{value}</div>
           {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
         </div>
-        {Icon && <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', tones[tone])}><Icon className="h-5 w-5" /></span>}
+        {Icon && (
+          <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', tones[tone])}>
+            <Icon className="h-5 w-5" />
+          </span>
+        )}
       </div>
     </div>
   );
@@ -270,7 +311,9 @@ export function Tabs({ tabs, value, onChange, className }) {
           >
             {label}
             {tab.count !== undefined && (
-              <span className="ml-1.5 rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[10px] text-slate-600">{tab.count}</span>
+              <span className="ml-1.5 rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[10px] text-slate-600">
+                {tab.count}
+              </span>
             )}
           </button>
         );
@@ -297,12 +340,24 @@ export function ProgressBar({ value = 0, tone = 'brand', className }) {
   const colors = { brand: 'bg-brand-500', green: 'bg-emerald-500', red: 'bg-rose-500', ink: 'bg-ink-700' };
   return (
     <div className={cn('h-2 w-full overflow-hidden rounded-full bg-slate-100', className)}>
-      <div className={cn('h-full rounded-full transition-all', colors[tone])} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+      <div
+        className={cn('h-full rounded-full transition-all', colors[tone])}
+        style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+      />
     </div>
   );
 }
 
-export function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel = 'Confirm', loading, danger = true }) {
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel = 'Confirm',
+  loading,
+  danger = true,
+}) {
   return (
     <Modal
       open={open}
@@ -311,13 +366,22 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
       size="sm"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={loading}>Cancel</Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>{confirmLabel}</Button>
+          <Button variant="ghost" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
         </>
       }
     >
       <div className="flex gap-3">
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', danger ? 'bg-rose-50 text-rose-500' : 'bg-brand-50 text-brand-600')}>
+        <span
+          className={cn(
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+            danger ? 'bg-rose-50 text-rose-500' : 'bg-brand-50 text-brand-600'
+          )}
+        >
           <AlertTriangle className="h-5 w-5" />
         </span>
         <p className="text-sm leading-relaxed text-slate-600">{message}</p>

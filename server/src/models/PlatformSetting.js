@@ -36,7 +36,10 @@ const platformSettingSchema = new mongoose.Schema(
     },
     maintenance: {
       enabled: { type: Boolean, default: false },
-      message: { type: String, default: 'MessX is undergoing scheduled maintenance. Please check back shortly.' },
+      message: {
+        type: String,
+        default: 'MessX is undergoing scheduled maintenance. Please check back shortly.',
+      },
     },
   },
   { timestamps: true }

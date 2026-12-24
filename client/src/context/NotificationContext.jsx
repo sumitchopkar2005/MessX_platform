@@ -67,7 +67,9 @@ export function NotificationProvider({ children }) {
   }, [user, fetchUnread]);
 
   const markRead = useCallback(async (id) => {
-    setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, readAt: new Date().toISOString() } : n)));
+    setNotifications((prev) =>
+      prev.map((n) => (n._id === id ? { ...n, readAt: new Date().toISOString() } : n))
+    );
     setUnread((count) => Math.max(0, count - 1));
     try {
       await api.patch(`/notifications/${id}/read`);
@@ -82,12 +84,15 @@ export function NotificationProvider({ children }) {
     setUnread(0);
   }, []);
 
-  const remove = useCallback(async (id) => {
-    const target = notifications.find((n) => n._id === id);
-    await api.delete(`/notifications/${id}`);
-    setNotifications((prev) => prev.filter((n) => n._id !== id));
-    if (target && !target.readAt) setUnread((count) => Math.max(0, count - 1));
-  }, [notifications]);
+  const remove = useCallback(
+    async (id) => {
+      const target = notifications.find((n) => n._id === id);
+      await api.delete(`/notifications/${id}`);
+      setNotifications((prev) => prev.filter((n) => n._id !== id));
+      if (target && !target.readAt) setUnread((count) => Math.max(0, count - 1));
+    },
+    [notifications]
+  );
 
   const value = useMemo(
     () => ({
