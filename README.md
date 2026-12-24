@@ -155,7 +155,7 @@ Latest local verification recorded for this review:
 - Playwright: **4 passed, 0 failed, 0 skipped**, including Super Admin, Mess Owner, Member, and application screenshot capture.
 - Frontend production build: passed; entry JavaScript is **379.87 kB (120.23 kB gzip)**. Prior recorded pre-splitting entry was **1,187.18 kB (309 kB gzip)**.
 - Backend/frontend lint and formatting: verified in the current review; dependency audits and Docker evidence are detailed in [testing report](docs/TESTING_REPORT.md).
-- GitHub Actions run [#4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed on the current `main` commit. Backend and frontend CI jobs succeeded, including 108 backend tests and 4 Playwright tests.
+- GitHub Actions run [#4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed for the application changes. Run [#5](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51659446133) also passed on the documentation commit, including both CI jobs.
 
 These tests verify the listed workflows and route families; they do not certify every API mutation or external provider delivery. See [testing report](docs/TESTING_REPORT.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
 
@@ -203,7 +203,7 @@ Browse the [complete CodeZero screenshot gallery](docs/screenshots/README.md#cod
 
 ## Known limitations
 
-- GitHub Actions run [#4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed for the current application commit. Hosted deployment has not been performed.
+- GitHub Actions run [#5](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51659446133) passed for the final documentation commit. Hosted deployment has not been performed.
 - SMTP, WhatsApp, Firebase FCM, and Cloudinary delivery require provider credentials and have not been verified against live providers.
 - The tenant matrix records exact tested routes; exhaustive mutation-level authorization coverage remains open.
 - Rotate the local database credential that was accidentally exposed in an earlier diagnostic before reusing it. Rotation cannot be performed or confirmed from this repository session.

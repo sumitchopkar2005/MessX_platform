@@ -19,7 +19,7 @@ The current repository is ready for technical assessment review. Core backend an
 - Backend: **108 passed, 0 failed, 0 skipped**.
 - Playwright: **4 passed, 0 failed, 0 skipped** (three role workflows and one screenshot capture workflow).
 - Node.js 24.12.0 was verified for backend tests, frontend production build, and Playwright; client package requirement is `>=24.12.0`.
-- GitHub Actions [run #4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed both backend and frontend jobs on commit `317a91ea09670182d5208eee06a0dd9fce0cb78a`.
+- GitHub Actions [run #4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed both backend and frontend jobs on the application commit. [Run #5](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51659446133) passed both jobs again on documentation commit `c8a9de92786404e460b319af9464c8cdfe86143e`.
 - Frontend production build: passed in authorized local execution. Entry chunk 379.87 kB / 120.23 kB gzip; recorded pre-route-splitting entry 1,187.18 kB / 309 kB gzip.
 - Backend formatting: the six CI formatting failures were fixed; backend format check passed.
 - Full lint, formatting, audit, Docker and docs-link results are in [TESTING_REPORT.md](TESTING_REPORT.md). Earlier 94/3 results are explicitly historical and superseded.
@@ -76,5 +76,5 @@ This is a **provisional self-assessment (86/100)** using the provided category w
 - [x] Fix known backend formatting failures and document verification.
 - [x] Keep demo seed restricted to isolated local data.
 - [ ] Account owner rotates the previously exposed DB credential.
-- [x] Verify successful GitHub Actions run #4 on the current application commit.
+- [x] Verify successful GitHub Actions runs #4 (application changes) and #5 (documentation commit).
 - [ ] Candidate reviews and explains transaction, tenant isolation, and test decisions in their own words.

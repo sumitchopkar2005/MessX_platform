@@ -16,6 +16,7 @@
 - Frontend production build: passed after an elevated authorized local run; Vite transformed 2,158 modules and emitted the lazy route chunks.
 - Backend and frontend lint/format, dependency audit, Docker runtime, and link checks are recorded in [TESTING_REPORT.md](TESTING_REPORT.md).
 - GitHub Actions [run #4](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51657766440) passed both backend and frontend jobs on the current application commit.
+- GitHub Actions [run #5](https://github.com/sumitchopkar2005/MessX_platform/actions/runs/51659446133) passed both jobs on the documentation commit.
 
 ## Remaining limitations
 
