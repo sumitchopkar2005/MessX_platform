@@ -37,4 +37,4 @@ Member payment submissions require an idempotency key. A partial unique member/k
 
 `server/test/database.integration.test.js` starts a fresh single-node wiredTiger MongoMemoryReplSet, creates two isolated mess fixtures, runs HTTP requests against the Express app, and stops the database after the suite. It does not read `.env` files or connect to a user-provided database. `server/test/e2e-server.js` independently seeds disposable role accounts in a separate in-memory replica set for the Playwright run. Details and route-family limits are in `docs/TENANT_ISOLATION_MATRIX.md` and `docs/TESTING_REPORT.md`.
 
-The current OpenAPI 3.1 contract is `docs/openapi.yaml`. It covers the primary field-level contracts; remaining administrative and provider routes still need contract entries.
+The OpenAPI 3.1 contract is `docs/openapi.yaml` and includes the administrative and provider route families. Some request and response schemas remain generic, so use the route implementations as the source of truth for those details; see `docs/KNOWN_LIMITATIONS.md` for the current coverage boundary.

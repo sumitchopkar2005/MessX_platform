@@ -258,6 +258,15 @@ paths:
       responses:
         "201": { description: Invitation created and delivery status returned }
         "409": { $ref: "#/components/responses/Error" }
+  /api/invitations/{id}:
+    delete:
+      summary: Revoke an unaccepted invitation in the current mess (owner only)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: Invitation revoked }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /api/invitations/{id}/resend:
     post:
       summary: Resend an invitation in the current mess (owner only)
@@ -266,7 +275,7 @@ paths:
       responses:
         "200": { description: Invitation delivery status }
         "404": { $ref: "#/components/responses/Error" }
-  /api/invitations/{token}:
+  /api/invitations/token/{token}:
     get:
       security: []
       summary: Inspect a public invitation token
@@ -880,11 +889,8 @@ paths:
     get:
       summary: List notifications for the authenticated user
       parameters:
-        - {
-            in: query,
-            name: limit,
-            schema: { type: integer, minimum: 1, maximum: 100 },
-          }
+        - { in: query, name: filter, schema: { type: string, enum: [unread] } }
+        - { in: query, name: type, schema: { type: string } }
       responses:
         "200": { description: User notifications }
   /api/notifications/unread-count:

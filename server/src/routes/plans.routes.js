@@ -2,7 +2,7 @@ const express = require('express');
 const Plan = require('../models/Plan');
 const User = require('../models/User');
 const { protect, requireRole } = require('../middleware/auth');
-const { asyncHandler, ApiError, requireFields } = require('../utils/helpers');
+const { asyncHandler, ApiError, requireFields, finiteNumber } = require('../utils/helpers');
 
 const router = express.Router();
 router.use(protect, requireRole('owner'));
@@ -24,8 +24,7 @@ router.post(
   '/',
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['name', 'monthlyFee']);
-    const monthlyFee = Number(req.body.monthlyFee);
-    if (!(monthlyFee >= 0)) throw new ApiError(400, 'Monthly fee must be a positive number');
+    const monthlyFee = finiteNumber(req.body.monthlyFee, 'Monthly fee', { min: 0 });
 
     const planCount = await Plan.countDocuments({ mess: req.user.mess });
     if (req.body.isDefault) {
@@ -57,9 +56,7 @@ router.put(
       if (req.body[field] !== undefined) plan[field] = req.body[field];
     });
     if (req.body.monthlyFee !== undefined) {
-      const fee = Number(req.body.monthlyFee);
-      if (!(fee >= 0)) throw new ApiError(400, 'Monthly fee must be a positive number');
-      plan.monthlyFee = fee;
+      plan.monthlyFee = finiteNumber(req.body.monthlyFee, 'Monthly fee', { min: 0 });
     }
     if (req.body.mealsIncluded) plan.mealsIncluded = req.body.mealsIncluded;
     if (req.body.isActive !== undefined) plan.isActive = Boolean(req.body.isActive);

@@ -34,6 +34,12 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentS
 app.use(cors(corsOptions()));
 app.use('/api/webhooks/whatsapp', require('./routes/webhooks/whatsapp.routes'));
 app.use(express.json({ limit: '2mb' }));
+app.use((req, res, next) => {
+  if (req.body !== undefined && (req.body === null || typeof req.body !== 'object' || Array.isArray(req.body))) {
+    return res.status(400).json({ success: false, message: 'Request body must be a JSON object' });
+  }
+  return next();
+});
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads'), { maxAge: '7d' }));
 

@@ -12,6 +12,9 @@ class ApiError extends Error {
 }
 
 function requireFields(body, fields) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new ApiError(400, 'Request body must be a JSON object');
+  }
   const missing = fields.filter((f) => body[f] === undefined || body[f] === null || body[f] === '');
   if (missing.length) {
     const err = new ApiError(
@@ -20,6 +23,14 @@ function requireFields(body, fields) {
     );
     throw err;
   }
+}
+
+function finiteNumber(value, label, { min = -Infinity, max = Infinity } = {}) {
+  const number = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(number) || number < min || number > max) {
+    throw new ApiError(400, `${label} must be a valid number`);
+  }
+  return number;
 }
 
 function validatePassword(password) {
@@ -34,4 +45,4 @@ function escapeHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
-module.exports = { round2, asyncHandler, ApiError, requireFields, validatePassword, escapeHtml };
+module.exports = { round2, asyncHandler, ApiError, requireFields, finiteNumber, validatePassword, escapeHtml };

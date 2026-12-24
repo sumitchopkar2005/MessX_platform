@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { round2, requireFields, ApiError, validatePassword } = require('../src/utils/helpers');
+const { round2, requireFields, finiteNumber, ApiError, validatePassword } = require('../src/utils/helpers');
 const { discountForMember, leaveAdjustmentFor, recalcInvoice } = require('../src/services/billing');
 const {
   dateKey,
@@ -161,4 +161,19 @@ test('request field and password validators reject unsafe inputs', async (t) => 
     ],
   ];
   for (const [label, assertion] of cases) await t.test(label, assertion);
+});
+
+test('JSON object and finite monetary validators reject invalid values', async (t) => {
+  const cases = [
+    ['null object body', () => requireFields(null, ['name'])],
+    ['array body', () => requireFields([], ['name'])],
+    ['positive infinity', () => finiteNumber(Infinity, 'Amount')],
+    ['negative infinity', () => finiteNumber(-Infinity, 'Amount')],
+    ['NaN', () => finiteNumber(NaN, 'Amount')],
+    ['negative amount', () => finiteNumber(-1, 'Amount', { min: 0 })],
+  ];
+  for (const [label, action] of cases) {
+    await t.test(label, () => assert.throws(action, ApiError));
+  }
+  assert.equal(finiteNumber('12.50', 'Amount', { min: 0 }), 12.5);
 });

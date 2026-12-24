@@ -46,7 +46,21 @@ test('malformed JSON is handled as a client error', async () => {
     body: '{invalid',
   });
   assert.equal(response.status, 400);
-  assert.equal(typeof (await response.json()).message, 'string');
+  assert.equal((await response.json()).message, 'Malformed JSON request body');
+});
+
+test('null and non-object JSON bodies are rejected with HTTP 400', async (t) => {
+  for (const body of ['null', '[]', '"text"']) {
+    await t.test(body, async () => {
+      const response = await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      assert.equal(response.status, 400);
+      assert.equal(typeof (await response.json()).message, 'string');
+    });
+  }
 });
 
 test('owner registration rejects short passwords before database access', async () => {

@@ -1,5 +1,15 @@
 # Testing report
 
+## Fresh verification in this review
+
+- Backend `npm test`: **94 passed, 0 failed, 0 skipped**. The run included the disposable MongoMemoryReplSet integration suite.
+- Backend `npm run lint` and `npm run format:check`: passed.
+- Frontend `npm run lint` and `npm run format:check`: passed.
+- Documentation and workflow formatting check (`npm exec prettier -- --check ../docs/openapi.yaml ../docs/TESTING_REPORT.md ../docs/KNOWN_LIMITATIONS.md ../.github/workflows/ci.yml` from `server`): passed after formatting `docs/openapi.yaml`.
+- Frontend `npm run build`: **blocked before Vite loaded the config**. esbuild reported `Cannot read directory "../../../..": Access is denied` and could not resolve `client/vite.config.js`. This is an execution-environment access failure; it does not establish a source build failure or success.
+- Playwright `npm run test:e2e`: **blocked before test collection** by the same Vite/esbuild parent-directory access denial. No browser tests ran in this review. An elevated attempt failed to start in the local execution helper, so it produced no additional test evidence.
+- The earlier recorded Playwright result of **3 passed, 0 failed, 0 skipped** remains prior evidence only; it was not reproduced in this review.
+
 ## Executed verification
 
 - Runtime: **Node.js 24.12.0 / npm 11.6.2** through the final clean-install, lint, test, build, and Playwright checks.

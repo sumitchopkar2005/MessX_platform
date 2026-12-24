@@ -168,12 +168,13 @@ async function generateInvoicesForMonth(mess, month, { generatedBy = 'manual' } 
 }
 
 /** Applies an approved leave's monetary adjustment to the invoice for its month. */
-async function applyLeaveAdjustment(leave) {
+async function applyLeaveAdjustment(leave, { session: suppliedSession } = {}) {
   if (!leave.adjustmentAmount || leave.adjustmentApplied) return { applied: false };
-  const session = await mongoose.startSession();
+  const ownsSession = !suppliedSession;
+  const session = suppliedSession || (await mongoose.startSession());
   let result;
   try {
-    await session.withTransaction(async () => {
+    const apply = async () => {
       const currentLeave = await Leave.findOne({ _id: leave._id, adjustmentApplied: false }).session(session);
       if (!currentLeave || !currentLeave.adjustmentAmount) {
         result = { applied: false };
@@ -209,9 +210,11 @@ async function applyLeaveAdjustment(leave) {
         await currentLeave.save({ session });
         result = { applied: false, deferred: true };
       }
-    });
+    };
+    if (ownsSession) await session.withTransaction(apply);
+    else await apply();
   } finally {
-    await session.endSession();
+    if (ownsSession) await session.endSession();
   }
   return result;
 }

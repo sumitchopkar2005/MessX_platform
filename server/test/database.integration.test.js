@@ -153,6 +153,29 @@ test('duplicate payment submissions replay one persisted payment and reject payl
   );
 });
 
+test('payment, plan and expense endpoints reject non-finite monetary input', async () => {
+  const invoice = await createInvoice(orgA, '2026-10');
+  const payment = await request('/api/payments', {
+    user: orgA.member,
+    method: 'POST',
+    body: { invoiceId: invoice._id, amount: null, method: 'cash' },
+    headers: { 'Idempotency-Key': 'alpha-non-finite-amount' },
+  });
+  const plan = await request('/api/plans', {
+    user: orgA.owner,
+    method: 'POST',
+    body: { name: 'Invalid plan', monthlyFee: 'Infinity' },
+  });
+  const expense = await request('/api/expenses', {
+    user: orgA.owner,
+    method: 'POST',
+    body: { title: 'Invalid expense', amount: 'NaN' },
+  });
+  assert.equal(payment.status, 400);
+  assert.equal(plan.status, 400);
+  assert.equal(expense.status, 400);
+});
+
 test('concurrent approvals atomically update invoices, credit, and unique receipt sequence', async () => {
   const invoice1 = await createInvoice(orgA, '2026-03', 100);
   const invoice2 = await createInvoice(orgA, '2026-04', 50);
@@ -350,6 +373,67 @@ test('concurrent approval of a leave adjustment credits a paid invoice only once
   assert.ok(approvals.every((response) => response.status === 200));
   assert.equal((await User.findById(orgA.member._id)).creditBalance, 30);
   assert.equal((await Leave.findById(leave._id)).adjustmentApplied, true);
+});
+
+test('failed leave credit adjustment rolls back the approval state', async () => {
+  const rollbackMember = await User.create({
+    name: 'Rollback Member',
+    email: 'rollback-member@example.test',
+    password: 'IntegrationPassword123',
+    role: 'member',
+    mess: orgB.mess._id,
+  });
+  const rollbackPlan = await Plan.create({ mess: orgB.mess._id, name: 'Rollback billing plan', monthlyFee: 750 });
+  await User.updateOne({ _id: rollbackMember._id }, { $set: { plan: rollbackPlan._id } });
+  await Mess.updateOne(
+    { _id: orgB.mess._id },
+    { $set: { 'settings.leavePolicy.adjustmentMode': 'daily', 'settings.leavePolicy.maxAdjustDays': 10 } }
+  );
+  const month = new Date().toISOString().slice(0, 7);
+  const invoice = await Invoice.create({
+    mess: orgB.mess._id,
+    member: rollbackMember._id,
+    number: `INV-ROLLBACK-${Date.now()}`,
+    month,
+    periodStart: new Date(`${month}-01T00:00:00.000Z`),
+    periodEnd: new Date(`${month}-28T00:00:00.000Z`),
+    dueDate: new Date(`${month}-05T00:00:00.000Z`),
+    baseAmount: 200,
+    totalAmount: 200,
+    paidAmount: 200,
+    status: 'paid',
+  });
+  await Invoice.updateOne({ _id: invoice._id }, { $set: { paidAmount: 200, status: 'paid' } });
+  const leave = await Leave.create({
+    mess: orgB.mess._id,
+    member: rollbackMember._id,
+    startDate: new Date(),
+    endDate: new Date(),
+    days: 1,
+    reason: 'Rollback test',
+    adjustmentAmount: 25,
+  });
+  const originalUpdateOne = User.updateOne;
+  User.updateOne = function failCreditUpdate(filter, update, ...args) {
+    if (String(filter?._id) === String(rollbackMember._id) && update?.$inc?.creditBalance) {
+      throw new Error('simulated credit write failure');
+    }
+    return originalUpdateOne.call(this, filter, update, ...args);
+  };
+  try {
+    const response = await request(`/api/leaves/${leave._id}/review`, {
+      user: orgB.owner,
+      method: 'POST',
+      body: { action: 'approve' },
+    });
+    assert.equal(response.status, 500);
+  } finally {
+    User.updateOne = originalUpdateOne;
+  }
+  const persistedLeave = await Leave.findById(leave._id);
+  assert.equal(persistedLeave.status, 'pending');
+  assert.equal(persistedLeave.adjustmentApplied, false);
+  assert.equal((await User.findById(rollbackMember._id)).creditBalance, 0);
 });
 
 test('owner invoice generation persists monthly plan charges and applies existing member credit', async () => {

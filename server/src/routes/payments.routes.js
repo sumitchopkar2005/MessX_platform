@@ -7,7 +7,7 @@ const User = require('../models/User');
 const Mess = require('../models/Mess');
 const Counter = require('../models/Counter');
 const { protect, requireRole } = require('../middleware/auth');
-const { asyncHandler, ApiError, requireFields, round2 } = require('../utils/helpers');
+const { asyncHandler, ApiError, requireFields, finiteNumber, round2 } = require('../utils/helpers');
 const { notify, notifyOwner } = require('../services/notify');
 const { recalcInvoice } = require('../services/billing');
 const { receiptPdf } = require('../utils/pdf');
@@ -21,7 +21,7 @@ router.post(
   requireRole('member'),
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['invoiceId', 'amount']);
-    const amount = round2(req.body.amount);
+    const amount = round2(finiteNumber(req.body.amount, 'Amount', { min: 0.01 }));
     if (!(amount > 0)) throw new ApiError(400, 'Enter a valid payment amount');
     const idempotencyKey = String(req.get('Idempotency-Key') || '').trim();
     if (!idempotencyKey || idempotencyKey.length > 128) {

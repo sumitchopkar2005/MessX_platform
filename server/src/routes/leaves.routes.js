@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Leave = require('../models/Leave');
 const User = require('../models/User');
 const Mess = require('../models/Mess');
@@ -101,8 +102,9 @@ router.post(
     if (!leave) throw new ApiError(404, 'Leave request not found');
     if (leave.status !== 'pending') throw new ApiError(400, 'This leave request has already been reviewed');
 
-    const member = await User.findById(leave.member);
+    const member = await User.findOne({ _id: leave.member, mess: req.user.mess, role: 'member' });
     const mess = await Mess.findById(req.user.mess);
+    if (!member || !mess) throw new ApiError(404, 'Leave request owner or mess not found');
 
     if (action === 'reject') {
       leave.status = 'rejected';
@@ -125,25 +127,61 @@ router.post(
       return res.json({ leave });
     }
 
-    const plan = member.plan ? await Plan.findById(member.plan) : null;
-    leave.status = 'approved';
-    leave.adminNote = note;
-    leave.reviewedBy = req.user._id;
-    leave.reviewedAt = new Date();
-    leave.adjustmentAmount = leaveAdjustmentFor(mess, plan?.monthlyFee || 0, leave.days);
-    await leave.save();
-
+    const session = await mongoose.startSession();
     let appliedInfo = '';
+    let alreadyApproved = false;
     try {
-      const result = await applyLeaveAdjustment(leave);
-      if (result.applied) appliedInfo = ` A billing adjustment of ${leave.adjustmentAmount} was applied.`;
-      else if (result.deferred)
-        appliedInfo = ` A billing adjustment of ${leave.adjustmentAmount} will be applied on this month's invoice.`;
-    } catch (err) {
-      console.error('[leave] adjustment failed', { name: err.name || 'Error' });
+      await session.withTransaction(async () => {
+        const currentLeave = await Leave.findOne({
+          _id: req.params.id,
+          mess: req.user.mess,
+          status: 'pending',
+        }).session(session);
+        if (!currentLeave) {
+          const approvedLeave = await Leave.findOne({
+            _id: req.params.id,
+            mess: req.user.mess,
+            status: 'approved',
+          }).session(session);
+          if (!approvedLeave) throw new ApiError(409, 'This leave request has already been reviewed');
+          alreadyApproved = true;
+          leave.status = approvedLeave.status;
+          leave.adjustmentAmount = approvedLeave.adjustmentAmount;
+          leave.adjustmentApplied = approvedLeave.adjustmentApplied;
+          leave.adjustmentNote = approvedLeave.adjustmentNote;
+          leave.adminNote = approvedLeave.adminNote;
+          return;
+        }
+        const currentMember = await User.findOne({
+          _id: currentLeave.member,
+          mess: req.user.mess,
+          role: 'member',
+        }).session(session);
+        if (!currentMember) throw new ApiError(404, 'Leave request owner not found');
+        const currentMess = await Mess.findById(req.user.mess).session(session);
+        if (!currentMess) throw new ApiError(404, 'Mess not found');
+        const plan = currentMember.plan ? await Plan.findById(currentMember.plan).session(session) : null;
+        currentLeave.status = 'approved';
+        currentLeave.adminNote = note;
+        currentLeave.reviewedBy = req.user._id;
+        currentLeave.reviewedAt = new Date();
+        currentLeave.adjustmentAmount = leaveAdjustmentFor(currentMess, plan?.monthlyFee || 0, currentLeave.days);
+        await currentLeave.save({ session });
+        const result = await applyLeaveAdjustment(currentLeave, { session });
+        if (result.applied) appliedInfo = ` A billing adjustment of ${currentLeave.adjustmentAmount} was applied.`;
+        else if (result.deferred)
+          appliedInfo = ` A billing adjustment of ${currentLeave.adjustmentAmount} will be applied on this month's invoice.`;
+        leave.status = currentLeave.status;
+        leave.adjustmentAmount = currentLeave.adjustmentAmount;
+        leave.adjustmentApplied = currentLeave.adjustmentApplied;
+        leave.adjustmentNote = currentLeave.adjustmentNote;
+        leave.adminNote = currentLeave.adminNote;
+      });
+    } finally {
+      await session.endSession();
     }
 
-    await notify({
+    if (!alreadyApproved) await notify({
       user: member,
       messId: req.user.mess,
       type: 'leave_approved',

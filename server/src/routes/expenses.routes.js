@@ -1,7 +1,7 @@
 const express = require('express');
 const Expense = require('../models/Expense');
 const { protect, requireRole } = require('../middleware/auth');
-const { asyncHandler, ApiError, requireFields, round2 } = require('../utils/helpers');
+const { asyncHandler, ApiError, requireFields, finiteNumber, round2 } = require('../utils/helpers');
 const { monthRange, monthKey } = require('../utils/dates');
 
 const router = express.Router();
@@ -37,8 +37,7 @@ router.post(
   '/',
   asyncHandler(async (req, res) => {
     requireFields(req.body, ['title', 'amount']);
-    const amount = Number(req.body.amount);
-    if (!(amount > 0)) throw new ApiError(400, 'Amount must be greater than zero');
+    const amount = finiteNumber(req.body.amount, 'Amount', { min: Number.MIN_VALUE });
     const expense = await Expense.create({
       mess: req.user.mess,
       title: req.body.title,
@@ -62,8 +61,7 @@ router.put(
       if (req.body[field] !== undefined) expense[field] = req.body[field];
     });
     if (req.body.amount !== undefined) {
-      if (!(Number(req.body.amount) > 0)) throw new ApiError(400, 'Amount must be greater than zero');
-      expense.amount = Number(req.body.amount);
+      expense.amount = finiteNumber(req.body.amount, 'Amount', { min: Number.MIN_VALUE });
     }
     if (req.body.date) expense.date = new Date(req.body.date);
     await expense.save();

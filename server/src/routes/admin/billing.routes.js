@@ -6,7 +6,7 @@ const PlatformPayment = require('../../models/PlatformPayment');
 const User = require('../../models/User');
 const Mess = require('../../models/Mess');
 const Payment = require('../../models/Payment');
-const { asyncHandler, ApiError, round2 } = require('../../utils/helpers');
+const { asyncHandler, ApiError, finiteNumber, round2 } = require('../../utils/helpers');
 const { markAudit } = require('../../services/adminAudit');
 const { notify } = require('../../services/notify');
 const {
@@ -45,6 +45,10 @@ function monthlyEquivalent(price, cycle) {
   if (cycle === 'yearly') return Number(price) / 12;
   if (cycle === 'quarterly') return Number(price) / 3;
   return Number(price);
+}
+
+function numericInput(value, label, options = {}) {
+  return value === undefined ? (options.defaultValue ?? 0) : finiteNumber(value, label, options);
 }
 
 function daysLeft(end) {
@@ -131,22 +135,22 @@ router.post(
       name,
       code: normalizedCode,
       description,
-      monthlyPrice: Math.max(0, Number(monthlyPrice) || 0),
-      quarterlyPrice: Math.max(0, Number(quarterlyPrice) || 0),
-      yearlyPrice: Math.max(0, Number(yearlyPrice) || 0),
+      monthlyPrice: numericInput(monthlyPrice, 'Monthly price', { min: 0 }),
+      quarterlyPrice: numericInput(quarterlyPrice, 'Quarterly price', { min: 0 }),
+      yearlyPrice: numericInput(yearlyPrice, 'Yearly price', { min: 0 }),
       currency: settings.billing?.currency || 'INR',
-      trialDays: Math.max(0, Number(trialDays) || 0),
-      discountPercent: Math.min(100, Math.max(0, Number(discountPercent) || 0)),
+      trialDays: numericInput(trialDays, 'Trial days', { min: 0, max: 365 }),
+      discountPercent: numericInput(discountPercent, 'Discount percent', { min: 0, max: 100 }),
       features: parseFeatures(req.body.features),
       limits: {
-        maxMembers: Math.max(0, Number(req.body.limits?.maxMembers) || 500),
-        maxMesses: Math.max(0, Number(req.body.limits?.maxMesses) || 1),
-        maxPlans: Math.max(0, Number(req.body.limits?.maxPlans) || 10),
-        maxStorageGb: Math.max(0, Number(req.body.limits?.maxStorageGb) || 5),
+        maxMembers: numericInput(req.body.limits?.maxMembers, 'Member limit', { min: 0, defaultValue: 500 }),
+        maxMesses: numericInput(req.body.limits?.maxMesses, 'Mess limit', { min: 0, defaultValue: 1 }),
+        maxPlans: numericInput(req.body.limits?.maxPlans, 'Plan limit', { min: 0, defaultValue: 10 }),
+        maxStorageGb: numericInput(req.body.limits?.maxStorageGb, 'Storage limit', { min: 0, defaultValue: 5 }),
       },
       isActive: req.body.isActive !== false,
       isDefault: Boolean(req.body.isDefault),
-      sortOrder: Number(req.body.sortOrder) || 0,
+      sortOrder: numericInput(req.body.sortOrder, 'Sort order'),
     });
     if (plan.isDefault) {
       await PlatformPlan.updateMany({ _id: { $ne: plan._id } }, { $set: { isDefault: false } });
@@ -180,22 +184,23 @@ router.put(
       plan.code = code;
     }
     if (body.description !== undefined) plan.description = body.description;
-    if (body.monthlyPrice !== undefined) plan.monthlyPrice = Math.max(0, Number(body.monthlyPrice) || 0);
+    if (body.monthlyPrice !== undefined) plan.monthlyPrice = numericInput(body.monthlyPrice, 'Monthly price', { min: 0 });
     if (body.quarterlyPrice !== undefined)
-      plan.quarterlyPrice = Math.max(0, Number(body.quarterlyPrice) || 0);
-    if (body.yearlyPrice !== undefined) plan.yearlyPrice = Math.max(0, Number(body.yearlyPrice) || 0);
+      plan.quarterlyPrice = numericInput(body.quarterlyPrice, 'Quarterly price', { min: 0 });
+    if (body.yearlyPrice !== undefined) plan.yearlyPrice = numericInput(body.yearlyPrice, 'Yearly price', { min: 0 });
     if (body.trialDays !== undefined)
-      plan.trialDays = Math.min(365, Math.max(0, Number(body.trialDays) || 0));
+      plan.trialDays = numericInput(body.trialDays, 'Trial days', { min: 0, max: 365 });
     if (body.discountPercent !== undefined) {
-      plan.discountPercent = Math.min(100, Math.max(0, Number(body.discountPercent) || 0));
+      plan.discountPercent = numericInput(body.discountPercent, 'Discount percent', { min: 0, max: 100 });
     }
     if (body.features !== undefined) plan.features = parseFeatures(body.features);
     if (body.isActive !== undefined) plan.isActive = Boolean(body.isActive);
     if (body.isDefault !== undefined) plan.isDefault = Boolean(body.isDefault);
-    if (body.sortOrder !== undefined) plan.sortOrder = Number(body.sortOrder) || 0;
+    if (body.sortOrder !== undefined) plan.sortOrder = numericInput(body.sortOrder, 'Sort order');
     if (body.limits) {
       for (const key of ['maxMembers', 'maxMesses', 'maxPlans', 'maxStorageGb']) {
-        if (body.limits[key] !== undefined) plan.limits[key] = Math.max(0, Number(body.limits[key]) || 0);
+        if (body.limits[key] !== undefined)
+          plan.limits[key] = numericInput(body.limits[key], 'Plan limit', { min: 0 });
       }
     }
     await plan.save();
